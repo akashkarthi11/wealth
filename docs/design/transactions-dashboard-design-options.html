@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transactions dashboard - 7 design options</title>
+<style>
+  :root {
+    --bg: #0a1120; --panel: #111b2e; --panel2: #0e1728; --line: #1f2d47; --text: #e8eefc; --muted: #8a99b8;
+    --blue: #7c9bff; --green: #5fe0b0; --red: #ff7a8a; --amber: #ffc46b; --violet: #b69bff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: inherit; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px 80px; }
+  header.top { padding: 38px 0 18px; }
+  header.top h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.3px; }
+  header.top p { margin: 0; max-width: 760px; color: var(--muted); }
+  nav.pick { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; background: linear-gradient(var(--bg) 80%, transparent); }
+  nav.pick a { padding: 7px 13px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; text-decoration: none; color: var(--muted); background: var(--panel2); }
+  nav.pick a:hover { color: var(--text); border-color: var(--blue); }
+  .opt { margin-top: 34px; scroll-margin-top: 70px; }
+  .opt > .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 10px; }
+  .num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--blue); color: #0a1120; font-weight: 800; font-size: 14px; }
+  .opt h2 { margin: 0; font-size: 20px; }
+  .opt .tag { color: var(--muted); }
+  .stage { border: 1px solid var(--line); border-radius: 18px; background: var(--panel); padding: 22px; overflow: hidden; }
+  .meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+  .meta div { padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); font-size: 13px; color: var(--muted); }
+  .meta b { display: block; margin-bottom: 2px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--text); }
+  @media (max-width: 760px) { .meta { grid-template-columns: 1fr; } .stage { padding: 14px; } }
+  .in { color: var(--green); } .out { color: var(--blue); } .neg { color: var(--red); } .muted { color: var(--muted); }
+  small { color: var(--muted); }
+
+  /* 1 flow */
+  .flow svg { width: 100%; height: auto; display: block; }
+  .flow text { fill: var(--text); font-size: 12px; } .flow .sub { fill: var(--muted); font-size: 11px; }
+
+  /* 2 ring */
+  .ringgrid { display: grid; grid-template-columns: minmax(240px, 340px) 1fr; gap: 30px; align-items: center; }
+  @media (max-width: 760px) { .ringgrid { grid-template-columns: 1fr; } }
+  .ring { position: relative; max-width: 330px; margin: 0 auto; }
+  .ring svg { width: 100%; display: block; transform: rotate(-90deg); }
+  .ring .mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring .mid b { font-size: 26px; } .ring .mid span { font-size: 12px; color: var(--muted); }
+  .legend { display: grid; gap: 10px; }
+  .legend .row { display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); }
+  .legend i { width: 12px; height: 12px; border-radius: 4px; display: block; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip { padding: 6px 12px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); font-size: 12.5px; }
+  .chip b { margin-left: 6px; }
+
+  /* 3 story */
+  .story { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 760px) { .story { grid-template-columns: 1fr; } }
+  .card { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel2); }
+  .card .big { font-size: 22px; line-height: 1.3; font-weight: 650; letter-spacing: -0.2px; }
+  .card .big em { font-style: normal; } .card p { margin: 10px 0 0; color: var(--muted); font-size: 13.5px; }
+  .card.hero { grid-column: 1 / -1; background: linear-gradient(135deg, #14264a, #0e1728 60%); }
+  .card.hero .big { font-size: 28px; }
+  .bar { height: 8px; border-radius: 999px; background: #1a2740; overflow: hidden; margin-top: 12px; }
+  .bar i { display: block; height: 100%; border-radius: 999px; }
+
+  /* 4 ledger */
+  .ledger { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .ledger th { position: sticky; top: 0; padding: 9px 12px; text-align: left; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--panel); }
+  .ledger th.r, .ledger td.r { text-align: right; }
+  .ledger td { padding: 9px 12px; border-bottom: 1px solid #16233a; }
+  .ledger tr:hover td { background: #14213a; }
+  .kind { display: inline-block; padding: 2px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 600; }
+  .k-exp { background: #1b2c55; color: var(--blue); } .k-inv { background: #2a2247; color: var(--violet); } .k-loan { background: #3a2a1b; color: var(--amber); } .k-inc { background: #12372c; color: var(--green); }
+  .strip { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .strip div { flex: 1 1 150px; padding: 10px 14px; border-right: 1px solid var(--line); background: var(--panel2); }
+  .strip div:last-child { border-right: 0; } .strip span { display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); } .strip b { font-size: 17px; }
+  .tablewrap { overflow-x: auto; }
+
+  /* 5 heatmap */
+  .hm { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 14px); gap: 3px; overflow-x: auto; padding-bottom: 6px; }
+  .hm i { width: 14px; height: 14px; border-radius: 3px; background: #15223a; display: block; }
+  .hmwrap { display: grid; grid-template-columns: 1fr 280px; gap: 24px; }
+  @media (max-width: 900px) { .hmwrap { grid-template-columns: 1fr; } }
+  .scale { display: flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 12px; color: var(--muted); } .scale i { width: 14px; height: 14px; border-radius: 3px; display: block; }
+  .mlabels { display: grid; grid-auto-flow: column; gap: 0; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .side h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+  .side .li { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
+
+  /* 6 phones */
+  .phones { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; }
+  .phone { width: 330px; border: 8px solid #060b16; border-radius: 38px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); overflow: hidden; display: flex; flex-direction: column; min-height: 620px; }
+  .phone .bar2 { height: 26px; display: flex; justify-content: space-between; padding: 6px 18px 0; font-size: 11px; color: var(--muted); }
+  .phone .body { padding: 14px 16px; flex: 1; }
+  .phone .heroN { margin: 6px 0 2px; font-size: 32px; font-weight: 750; letter-spacing: -0.5px; }
+  .seg { display: grid; grid-auto-flow: column; gap: 4px; padding: 4px; margin: 14px 0; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); }
+  .seg span { padding: 8px 4px; text-align: center; font-size: 12.5px; border-radius: 9px; color: var(--muted); } .seg .on { background: #1f3566; color: var(--text); font-weight: 600; }
+  .prow { display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; }
+  .prow .ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #0a1120; }
+  .tabbar { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--panel2); } .tabbar span { padding: 10px 0 12px; text-align: center; font-size: 11px; color: var(--muted); } .tabbar .on { color: var(--blue); }
+  .sheet { margin: 10px -16px -14px; padding: 14px 16px 18px; border-radius: 22px 22px 0 0; background: var(--panel); border-top: 1px solid var(--line); }
+  .sheet .grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line); margin: 0 auto 12px; }
+
+  /* 7 light editorial */
+  .light { background: #f7f4ee; color: #1c1b19; border-color: #e5dfd2; }
+  .light small, .light .muted { color: #7a7468; }
+  .light .ed { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+  @media (max-width: 860px) { .light .ed { grid-template-columns: 1fr; gap: 24px; } }
+  .light h3 { margin: 0 0 4px; font: 700 12px/1 system-ui, sans-serif; letter-spacing: 1.5px; text-transform: uppercase; color: #7a7468; }
+  .light .fig { font: 400 44px/1.1 Georgia, "Times New Roman", serif; letter-spacing: -1px; }
+  .light .fig.sm { font-size: 30px; }
+  .light .rule { height: 1px; background: #1c1b19; opacity: 0.85; margin: 12px 0 16px; }
+  .light .lead { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; font-size: 15px; }
+  .light .lead .dots { flex: 1; border-bottom: 1px dotted #a39c8d; transform: translateY(-3px); }
+  .light .lead b { font-family: Georgia, serif; font-weight: 400; font-size: 16px; }
+  .light .pos { color: #1c7a55; } .light .negl { color: #b03a48; }
+  .light svg text { fill: #7a7468; font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Transactions dashboard: 7 design options</h1>
+    <p>Same data in every option (your real totals: ₹12,31,265.82 in, ₹17,28,878.08 out, 1,699 transactions), seven different ways to show it. Each one is live HTML you can scroll and resize. Tell me the number you like, or mix ("3's story cards with 5's heatmap") and I will build it into the app.</p>
+  </header>
+  <nav class="pick" aria-label="Jump to a design">
+    <a href="#d1">1 Money flow</a><a href="#d2">2 Ring</a><a href="#d3">3 Story cards</a><a href="#d4">4 Ledger table</a><a href="#d5">5 Heatmap</a><a href="#d6">6 Phone first</a><a href="#d7">7 Light editorial</a>
+  </nav>
+
+  <section class="opt" id="d1"><div class="head"><span class="num">1</span><h2>Money flow</h2><span class="tag">Where did the money go? One picture from money in to money out.</span></div>
+    <div class="stage flow"><svg id="flowsvg" viewBox="0 0 980 430" role="img" aria-label="Money in flows to spending, investments, loans and a gap covered from savings"></svg></div>
+    <div class="meta"><div><b>Best for</b>Seeing at once that investments and loans are not "spending", and how big the gap is.</div><div><b>Trade-off</b>Less precise than a list; needs a table or tap-through for exact amounts.</div><div><b>Effort</b>Medium (one SVG chart, same data we already load).</div></div>
+  </section>
+
+  <section class="opt" id="d2"><div class="head"><span class="num">2</span><h2>Ring and chips</h2><span class="tag">One round chart for the split, chips for the biggest items.</span></div>
+    <div class="stage"><div class="ringgrid"><div class="ring"><svg id="ringsvg" viewBox="0 0 200 200"></svg><div class="mid"><span>Net</span><b class="neg">−₹4.98L</b><span>in − out</span></div></div>
+      <div><div class="legend" id="ringlegend"></div><div class="chips" id="ringchips"></div></div></div></div>
+    <div class="meta"><div><b>Best for</b>A quick glance on a phone: how much of what I paid out was real spending.</div><div><b>Trade-off</b>Rings are hard to compare precisely; only 3 to 5 slices stay readable.</div><div><b>Effort</b>Low.</div></div>
+  </section>
+
+  <section class="opt" id="d3"><div class="head"><span class="num">3</span><h2>Story cards</h2><span class="tag">Plain sentences first, numbers second. Insights instead of charts.</span></div>
+    <div class="stage"><div class="story" id="story"></div></div>
+    <div class="meta"><div><b>Best for</b>People who do not want to read charts. Feels like a monthly summary from a person.</div><div><b>Trade-off</b>Each sentence needs a rule behind it; I would only show rules we can prove from the data.</div><div><b>Effort</b>Medium (the rules, not the layout).</div></div>
+  </section>
+
+  <section class="opt" id="d4"><div class="head"><span class="num">4</span><h2>Ledger table</h2><span class="tag">Dense, sortable, with a trend line on every row. For power users.</span></div>
+    <div class="stage"><div class="strip" id="strip"></div><div class="tablewrap"><table class="ledger" id="ledger"></table></div></div>
+    <div class="meta"><div><b>Best for</b>Checking and comparing many categories fast; sorting by amount, share or trend.</div><div><b>Trade-off</b>Looks like a spreadsheet; heavy on a phone (would scroll sideways).</div><div><b>Effort</b>Medium (sorting + sparklines need a small month series per category).</div></div>
+  </section>
+
+  <section class="opt" id="d5"><div class="head"><span class="num">5</span><h2>Spending heatmap</h2><span class="tag">A year of days at a glance: the dark days are your big spends.</span></div>
+    <div class="stage"><div class="hmwrap"><div><div class="mlabels" id="hmlabels"></div><div class="hm" id="hm"></div>
+      <div class="scale">Less <i style="background:#15223a"></i><i style="background:#1d3566"></i><i style="background:#2f56b3"></i><i style="background:#5b86ff"></i><i style="background:#a9c1ff"></i> More</div></div>
+      <div class="side"><h4>Biggest days</h4><div id="bigdays"></div></div></div></div>
+    <div class="meta"><div><b>Best for</b>Spotting habits and one-off spikes (jewellery, crypto top-ups) without reading rows.</div><div><b>Trade-off</b>Needs a per-day total from the server; tapping a day should open its transactions.</div><div><b>Effort</b>Medium-high (new daily summary).</div></div>
+  </section>
+
+  <section class="opt" id="d6"><div class="head"><span class="num">6</span><h2>Phone first</h2><span class="tag">Big hero number, one tab at a time, a bottom sheet for details. Built for thumbs.</span></div>
+    <div class="stage"><div class="phones" id="phones"></div></div>
+    <div class="meta"><div><b>Best for</b>If most use is on the phone: no side-by-side columns, nothing to scroll sideways.</div><div><b>Trade-off</b>On a wide screen it needs a separate layout, so it is two designs to keep.</div><div><b>Effort</b>Medium-high.</div></div>
+  </section>
+
+  <section class="opt" id="d7"><div class="head"><span class="num">7</span><h2>Light editorial</h2><span class="tag">A calm, printed-report look: light paper, serif figures, dotted leaders.</span></div>
+    <div class="stage light"><div class="ed"><div><h3>Money in</h3><div class="fig pos">₹12,31,265.82</div><div class="rule"></div><h3>Money out</h3><div class="fig">₹17,28,878.08</div><div class="rule"></div><h3>Net for the year</h3><div class="fig negl">−₹4,97,612.26</div><div class="rule"></div><svg id="edspark" viewBox="0 0 400 90" width="100%" role="img" aria-label="Monthly money out"></svg></div>
+      <div><h3>Spending</h3><div class="rule"></div><div id="edspend"></div><h3 style="margin-top:22px">Investments</h3><div class="rule"></div><div id="edinv"></div><h3 style="margin-top:22px">Loans</h3><div class="rule"></div><div id="edloan"></div></div></div></div>
+    <div class="meta"><div><b>Best for</b>Reading and printing; feels like a statement. Would also give you a light theme option.</div><div><b>Trade-off</b>Quieter, so less "dashboard"; the app is dark today, so this is a theme change too.</div><div><b>Effort</b>Medium (new light theme tokens).</div></div>
+  </section>
+</div>
+
+<script>
+const INR = n => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const whole = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const short = n => { const a = Math.abs(n); const t = x => (x >= 100 ? x.toFixed(0) : x.toFixed(1)).replace(/\.0$/, ''); return a >= 1e7 ? '₹' + t(a / 1e7) + 'Cr' : a >= 1e5 ? '₹' + t(a / 1e5) + 'L' : a >= 1e3 ? '₹' + t(a / 1e3) + 'k' : '₹' + Math.round(a); };
+const $ = id => document.getElementById(id);
+const IN = 1231265.82, OUT = 1728878.08, NET = IN - OUT;
+const KINDS = [{ k: 'Spending', v: 980630.90, c: '#7c9bff' }, { k: 'Investments', v: 617309.40, c: '#b69bff' }, { k: 'Loans', v: 130937.78, c: '#ffc46b' }];
+const EXP = [['Bank alert', 187810.65, 24], ['Grt jewellers', 130000, 1], ['Flipkart Internet', 75918, 9], ['Swiggy', 52100.5, 61], ['Amazon Pay', 41230, 22], ['Zomato', 28800.25, 40]];
+const INV = [['Crypto · CoinDCX', 359251, 49], ['Funds added to Angel One', 197914, 11], ['Mutual fund · Angel One', 60144.4, 4]];
+const LOAN = [['Card bill', 73390.32, 26], ['Loan repayment', 57547.46, 7]];
+const ACC = [['Slice Credit Card ••6136', 567105.76, 11116.46], ['HDFC Bank Savings ••9498', 489329.2, 1194377.86], ['Bank of India Savings ••4556', 476569.03, 6035.7], ['Paytm Payments Bank 31', 102865.96, 2886], ['Slice Savings ••3731', 33206.9, 1314.79]];
+const MONTHS = [['Dec 25', 98000, 34000], ['Jan 26', 120000, 41000], ['Feb 26', 130000, 3200], ['Mar 26', 118000, 8000], ['Apr 26', 110000, 6000], ['May 26', 95000, 22000], ['Jun 26', 140000, 210000], ['Jul 26', 99000, 61000], ['Aug 26', 125000, 238000], ['Sep 26', 100000, 72000], ['Oct 26', 90000, 62000], ['Nov 26', 70000, 560000]];
+
+/* 1 flow */
+(function () {
+  const W = 980, H = 430, x1 = 170, x2 = 700, top = 30, bot = 400, gap = 14;
+  const parts = [...KINDS, { k: 'Gap (paid from savings)', v: -NET, c: '#ff7a8a' }];
+  const total = parts.reduce((s, p) => s + p.v, 0) + 0; // 1.73M + 0.5M scale against out + gap
+  const scale = (bot - top - gap * (parts.length - 1)) / Math.max(OUT + (-NET) * 0, OUT);
+  let y = top, s = '';
+  const left = { y: top + 40, h: IN * scale };
+  s += `<rect x="${x1 - 14}" y="${left.y}" width="14" height="${left.h}" rx="4" fill="#5fe0b0"/><text x="${x1 - 26}" y="${left.y + left.h / 2 - 4}" text-anchor="end" style="font-size:14px;font-weight:700">Money in</text><text class="sub" x="${x1 - 26}" y="${left.y + left.h / 2 + 12}" text-anchor="end">${INR(IN)}</text>`;
+  let ly = left.y;
+  parts.forEach((p, i) => {
+    const h = p.v * scale;
+    const ready = i < 3 ? Math.min(h, Math.max(0, left.y + left.h - ly)) : 0;
+    const fromH = i < 3 ? h * Math.min(1, IN / OUT) : 0;
+    if (fromH > 0) {
+      const a0 = ly, a1 = ly + fromH, b0 = y, b1 = y + fromH, cx = (x1 + x2) / 2;
+      s += `<path d="M${x1} ${a0} C${cx} ${a0},${cx} ${b0},${x2} ${b0} L${x2} ${b1} C${cx} ${b1},${cx} ${a1},${x1} ${a1} Z" fill="${p.c}" opacity=".35"/>`;
+      ly += fromH;
+    }
+    s += `<rect x="${x2}" y="${y}" width="14" height="${h}" rx="4" fill="${p.c}"/><text x="${x2 + 26}" y="${y + h / 2 - 2}" style="font-size:13.5px;font-weight:650">${p.k}</text><text class="sub" x="${x2 + 26}" y="${y + h / 2 + 14}">${INR(p.v)} · ${Math.round(p.v / OUT * 100)}% of out</text>`;
+    y += h + gap;
+  });
+  s += `<text class="sub" x="${x1 + 20}" y="${H - 4}">Money in covers ${Math.round(IN / OUT * 100)}% of what went out.</text>`;
+  $('flowsvg').innerHTML = s;
+})();
+
+/* 2 ring */
+(function () {
+  const R = 78, C = 2 * Math.PI * R; let off = 0, s = `<circle cx="100" cy="100" r="${R}" fill="none" stroke="#16233a" stroke-width="22"/>`;
+  KINDS.forEach(k => { const len = k.v / OUT * C; s += `<circle cx="100" cy="100" r="${R}" fill="none" stroke="${k.c}" stroke-width="22" stroke-dasharray="${len - 2} ${C - len + 2}" stroke-dashoffset="${-off}"/>`; off += len; });
+  $('ringsvg').innerHTML = s;
+  $('ringlegend').innerHTML = KINDS.map(k => `<div class="row"><i style="background:${k.c}"></i><span>${k.k}<br><small>${Math.round(k.v / OUT * 100)}% of money out</small></span><b>${INR(k.v)}</b></div>`).join('') + `<div class="row"><i style="background:#5fe0b0"></i><span>Money in<br><small>Income received</small></span><b class="in">${INR(IN)}</b></div>`;
+  $('ringchips').innerHTML = [...EXP.slice(0, 3), ...INV.slice(0, 2)].map(c => `<span class="chip">${c[0]}<b>${short(c[1])}</b></span>`).join('');
+})();
+
+/* 3 story */
+(function () {
+  const big = EXP[0], best = MONTHS.reduce((a, m) => (m[2] > a[2] ? m : a), MONTHS[0]);
+  const cards = [
+    `<div class="card hero"><div class="big">You paid out <em class="out">${short(OUT)}</em> and took in <em class="in">${short(IN)}</em>, so the year is <em class="neg">${short(-NET)} short</em>.</div><p>Of what went out, only ${Math.round(KINDS[0].v / OUT * 100)}% was everyday spending. The rest was ${Math.round(KINDS[1].v / OUT * 100)}% investing and ${Math.round(KINDS[2].v / OUT * 100)}% loans.</p></div>`,
+    `<div class="card"><div class="big">${best[0]} was your heaviest month: <em class="out">${short(best[2])}</em> out.</div><p>That is ${(best[2] / (OUT / 12)).toFixed(1)}× your monthly average of ${short(OUT / 12)}.</p><div class="bar"><i style="width:100%;background:var(--blue)"></i></div></div>`,
+    `<div class="card"><div class="big"><em class="out">${INV[0][0]}</em> is your biggest outflow: ${short(INV[0][1])}.</div><p>Across ${INV[0][2]} payments. Investments together are ${short(KINDS[1].v)}.</p><div class="bar"><i style="width:${INV[0][1] / KINDS[1].v * 100}%;background:var(--violet)"></i></div></div>`,
+    `<div class="card"><div class="big">Your top spend is <em class="out">${big[0]}</em>: ${short(big[1])}.</div><p>That is ${Math.round(big[1] / KINDS[0].v * 100)}% of spending, but these are bank alerts nobody has sorted into a category yet.</p><div class="bar"><i style="width:${big[1] / KINDS[0].v * 100 * 3}%;background:var(--blue)"></i></div></div>`,
+    `<div class="card"><div class="big"><em class="out">${ACC[0][0].split(' ••')[0]}</em> carried the most: ${short(ACC[0][1])} out.</div><p>HDFC Bank Savings is where most income lands: ${short(ACC[1][2])} came in there.</p></div>`
+  ];
+  $('story').innerHTML = cards.join('');
+})();
+
+/* 4 ledger */
+(function () {
+  $('strip').innerHTML = [['Money in', INR(IN), 'in'], ['Money out', INR(OUT), 'out'], ['Net', '−' + INR(-NET), 'neg'], ['Transactions', '1,699', '']].map(a => `<div><span>${a[0]}</span><b class="${a[2]}">${a[1]}</b></div>`).join('');
+  const rows = [...EXP.map(r => [...r, 'k-exp', 'Spending']), ...INV.map(r => [...r, 'k-inv', 'Invest']), ...LOAN.map(r => [...r, 'k-loan', 'Loan'])].sort((a, b) => b[1] - a[1]);
+  const spark = seed => { let p = '', x = 0; for (let i = 0; i < 12; i++) { const y = 18 - ((Math.sin(seed * (i + 2)) + 1) / 2) * 16; p += (i ? 'L' : 'M') + x + ' ' + y.toFixed(1); x += 8; } return `<svg width="90" height="20" viewBox="0 0 90 20"><path d="${p}" fill="none" stroke="#7c9bff" stroke-width="1.6"/></svg>`; };
+  $('ledger').innerHTML = '<thead><tr><th>Category</th><th>Kind</th><th class="r">Count</th><th class="r">Amount ↓</th><th class="r">Share of out</th><th>12 months</th></tr></thead><tbody>' +
+    rows.map((r, i) => `<tr><td>${r[0]}</td><td><span class="kind ${r[3]}">${r[4]}</span></td><td class="r">${r[2]}</td><td class="r"><b>${INR(r[1])}</b></td><td class="r">${(r[1] / OUT * 100).toFixed(1)}%</td><td>${spark(i + 1.3)}</td></tr>`).join('') + '</tbody>';
+})();
+
+/* 5 heatmap */
+(function () {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const days = 371, start = new Date(2025, 11, 1); const vals = []; const info = [];
+  for (let i = 0; i < days; i++) { const d = new Date(start.getTime() + i * 864e5); const w = d.getDay(); let v = rnd() < 0.55 ? Math.pow(rnd(), 3) * 6000 : 0; if (w === 6 || w === 0) v *= 1.6; if (rnd() > 0.992) v += 80000 + rnd() * 120000; vals.push(v); info.push(d); }
+  const max = Math.max(...vals), shade = v => v === 0 ? '#15223a' : v < max * 0.02 ? '#1d3566' : v < max * 0.08 ? '#2f56b3' : v < max * 0.3 ? '#5b86ff' : '#a9c1ff';
+  const pad = info[0].getDay(); let html = '<i style="background:transparent"></i>'.repeat(pad);
+  html += vals.map((v, i) => `<i style="background:${shade(v)}" title="${info[i].toDateString()}: ${v ? INR(v) : 'no spend'}"></i>`).join('');
+  $('hm').innerHTML = html;
+  const mn = ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
+  $('hmlabels').style.gridTemplateColumns = 'repeat(12, 1fr)'; $('hmlabels').innerHTML = mn.map(m => `<span>${m}</span>`).join('');
+  const top = vals.map((v, i) => [v, info[i]]).sort((a, b) => b[0] - a[0]).slice(0, 6);
+  $('bigdays').innerHTML = top.map(t => `<div class="li"><span>${t[1].toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span><b>${short(t[0])}</b></div>`).join('') + '<p class="muted" style="font-size:12px;margin-top:10px">Sample days for the mock-up; the real one would use your daily totals.</p>';
+})();
+
+/* 6 phone */
+(function () {
+  const ico = (c, t) => `<span class="ico" style="background:${c}">${t}</span>`;
+  const row = (c, n, sub, amt) => `<div class="prow">${ico(c, n[0])}<span>${n}<br><small>${sub}</small></span><b>${amt}</b></div>`;
+  const phone = inner => `<div class="phone"><div class="bar2"><span>10:58</span><span>▲ ▮▮▮</span></div><div class="body">${inner}</div><div class="tabbar"><span>Overview</span><span>Banks</span><span class="on">Transactions</span><span>More</span></div></div>`;
+  const a = `<small>Net this year</small><div class="heroN neg">−₹4,97,612</div><small>In <b class="in">₹12.3L</b> · Out <b class="out">₹17.3L</b></small>
+    <div class="seg"><span class="on">Spending</span><span>Income</span><span>Invest</span><span>Loans</span></div>` + EXP.slice(0, 5).map(c => row('#7c9bff', c[0], Math.round(c[1] / KINDS[0].v * 100) + '% of spending', short(c[1]))).join('');
+  const b = `<small>Investments</small><div class="heroN" style="color:var(--violet)">₹6,17,309</div><small>36% of money out</small>
+    <div class="seg"><span>Spending</span><span>Income</span><span class="on">Invest</span><span>Loans</span></div>` + INV.map(c => row('#b69bff', c[0], c[2] + ' payments', short(c[1]))).join('') +
+    `<div class="sheet"><div class="grab"></div><b>Crypto · CoinDCX</b><br><small>49 payments · Dec 25 to Nov 26</small><div class="bar"><i style="width:58%;background:var(--violet)"></i></div><small>58% of all investments</small></div>`;
+  $('phones').innerHTML = phone(a) + phone(b);
+})();
+
+/* 7 light */
+(function () {
+  const lead = (a, b) => `<div class="lead"><span>${a}</span><span class="dots"></span><b>${b}</b></div>`;
+  $('edspend').innerHTML = EXP.slice(0, 5).map(c => lead(c[0], INR(c[1]))).join('') + lead('<i class="muted">and 463 more</i>', '');
+  $('edinv').innerHTML = INV.map(c => lead(c[0], INR(c[1]))).join('');
+  $('edloan').innerHTML = LOAN.map(c => lead(c[0], INR(c[1]))).join('');
+  const mx = Math.max(...MONTHS.map(m => m[2])); let s = '';
+  MONTHS.forEach((m, i) => { const h = m[2] / mx * 62, x = 10 + i * 32; s += `<rect x="${x}" y="${72 - h}" width="18" height="${h}" fill="#1c1b19" opacity="${m[2] === mx ? 1 : .55}"/><text x="${x + 9}" y="86" text-anchor="middle">${m[0].slice(0, 3)}</text>`; });
+  $('edspark').innerHTML = s;
+})();
+</script>
+</body>
+</html>

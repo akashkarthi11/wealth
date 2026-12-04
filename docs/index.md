@@ -97,6 +97,11 @@ Each module fix note should include:
 
 | Date | Plan | Status |
 |---|---|---|
+| 2026-11-27 | **[API usage, internal and external, counted in Redis and saved once](plans/2026-11-27-api-usage-counting-plan.md)** | Draft for owner review: no code until decisions D1-D10 are answered |
+| 2026-11-27 | **[Nexus read cache refreshed through Kafka (totals, Refresh button, admin refresh time)](plans/2026-11-27-nexus-cache-refresh-via-kafka-plan.md)** | Draft for owner review: no code until decisions D1-D12 are answered |
+| 2026-11-26 | **[Angel One integration (read-only view in the BSS, BFF and UI)](plans/2026-11-26-angel-one-integration-plan.md)** | Draft for owner review: live read-only test passed from the BSS VM; no code until decisions D1-D7 are answered |
+| 2026-11-26 | **[Migration by module and menu: customers, admin, accounts, then the rest](plans/2026-11-26-module-migration-plan.md)** | v2 draft for owner review: all 13 modules, every screen; customers module built |
+| 2026-11-26 | **[Migration reference: APIs, screens, DTOs, entities, tables, DB review](migration/README.md)** | 109 APIs, 21 screens, 68 tables; schema docs generated from the live schema |
 | 2026-11-11 | **[TSD — Claude Plan 3: data quality, in-app automation, operations](plans/claude-plan-3.md)** | **v1.3 — deployed to Production 2026-11-11** (`b8d040a`, migrations 0008–0011); changes after v1.2 in §14.7–14.16; owner settings open — see §14.6 ([runbook](ops/operations-runbook.md)) |
 | 2026-11-11 | **[TSD — Claude Plan 4: rewards & points, money lent, voucher advisor](plans/claude-plan-4.md)** | Part 0, A (Rewards) and B (People: money lent, bill splits, paid, round-off — 0020, 0021) in Production, build 4h; Part C (voucher advisor) not started |
 | 2026-11-11 | **[TSD — Claude Plan 5: statement upload & import, more than one user](plans/claude-plan-5.md)** | **v0.1 draft** — upload a statement on the website (read in the browser, preview, import); per-user app for a second person; waits for D1–D4 |

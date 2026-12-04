@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wealth Load Test Report</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1c2330; --muted: #5b6577; --line: #dfe3ea;
+    --accent: #2563eb; --good: #15803d; --warn: #b45309; --bad: #b91c1c;
+    --s1: #2563eb; --s2: #d97706; --s3: #7c3aed; --s4: #15803d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f141b; --card: #171e28; --ink: #e6ebf2; --muted: #9aa6b8; --line: #2a3442;
+      --accent: #5b8def; --good: #4ade80; --warn: #fbbf24; --bad: #f87171;
+      --s1: #5b8def; --s2: #fbbf24; --s3: #a78bfa; --s4: #4ade80; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 36px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 8px 0; }
+  .sub { color: var(--muted); margin-bottom: 18px; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin: 14px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card .k { color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: .03em; }
+  .card .v { font-size: 26px; font-weight: 650; margin-top: 2px; }
+  .card .n { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .good { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 14px; }
+  th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); }
+  th { white-space: nowrap; }
+  #healthTable td, #staticTable td, #resTable td, #redisTable td, #capTable td { white-space: nowrap; }
+  td:not(:first-child) { vertical-align: top; }
+  th:first-child, td:first-child { text-align: left; }
+  th { background: color-mix(in srgb, var(--card) 85%, var(--line)); font-weight: 600; color: var(--muted); font-size: 12.5px; }
+  tr:last-child td { border-bottom: none; }
+  .tablewrap { overflow-x: auto; border-radius: 10px; }
+  .chart { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 12px 0; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 4px 4px 0; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .note { background: color-mix(in srgb, var(--warn) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line)); border-radius: 10px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .ok { background: color-mix(in srgb, var(--good) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--good) 35%, var(--line)); border-radius: 10px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  ul, ol { padding-left: 22px; } li { margin: 4px 0; }
+  code { background: color-mix(in srgb, var(--card) 80%, var(--line)); padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .tag.good { background: color-mix(in srgb, var(--good) 18%, transparent); }
+  .tag.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); }
+  .tag.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); }
+  .small { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Wealth load test report</h1>
+<div class="sub">26 November 2026 &middot; Vercel UI &rarr; BFF (server 65) &rarr; BSS (BSS VM) &rarr; Neon Postgres + Redis (server 65) &middot; test run from one laptop</div>
+
+<div class="grid">
+  <div class="card"><div class="k">Survived 1,000 users</div><div class="v good">Yes</div><div class="n">no crash, no restart, no out-of-memory; 2 of 2,350 requests timed out</div></div>
+  <div class="card"><div class="k">Health chain ceiling</div><div class="v warn">~50&ndash;68 req/s</div><div class="n">full-chain answers per second, flat from 25 users upward</div></div>
+  <div class="card"><div class="k">Single-user latency</div><div class="v good">~0.21 s</div><div class="n">Vercel health call, median (was ~1.5 s at the start of the day)</div></div>
+  <div class="card"><div class="k">Tightest memory</div><div class="v warn">94 %</div><div class="n">BSS container peaked at 376 MB of its 400 MB limit</div></div>
+</div>
+
+<h2>1. Summary</h2>
+<ul>
+  <li><b>Nothing broke.</b> From 1 to 1,000 simultaneous users the BFF, the BSS and Redis stayed up. No container kill, no service restart, no out-of-memory lines in the BFF log, and health was back to 0.40&ndash;0.45 s right after each stage.</li>
+  <li><b>It does slow down under load.</b> The health chain stops getting faster at about 25 users: it serves roughly 45&ndash;85 responses per second no matter how many users arrive, so extra users just wait in line. Median latency rises from 0.2 s (1 user) to 1.4 s (100 users), 6.3 s (500) and 9.6 s (1,000).</li>
+  <li><b>The bottleneck is the database round trip plus the small connection pool.</b> The BSS keeps 3 database connections open and each database check takes about 54 ms to Neon in Singapore, so the pool can finish about 3 &divide; 0.054 &asymp; 55 checks per second. The measured full-chain rate (49&ndash;68 per second) matches that. The BSS also ran at 78&ndash;92 % CPU against its 0.7-core limit, so CPU is a second limit close behind.</li>
+  <li><b>Above ~100 users the page starts to lie.</b> When the BFF takes longer than 8 seconds to answer, the Vercel route falls back to the bare BFF status, so the response says "UP" for the BFF but leaves out the BSS, database and Redis. That is the &ldquo;degraded&rdquo; count below: 0.9 % at 100 users, 13 % at 250, 25 % at 500, 42 % at 1,000.</li>
+  <li><b>Redis was not the problem.</b> The health route never touches Redis storage. Measured with real-format test keys, a logged-in user costs about 276 bytes in Redis, so 1,000 users use about 0.26 MB and the 64 MB cap would hold about 238,000 active users.</li>
+</ul>
+
+<div class="note"><b>Read the high-concurrency numbers with care.</b> The same laptop could push a static page at 515 requests per second with 100 users, but it slowed at 500 users and lost 15 % of requests to timeouts at 1,000 (Section 4). So above roughly 500 connections the test machine itself (Docker networking, antivirus, one network link) adds delay. The backend ceiling is real because the client could clearly send more than the backend answered; the exact latency at 1,000 users is likely worse than a strong test client would show for the backend alone.</div>
+
+<h2>2. What was tested</h2>
+<ul>
+  <li><b>Route:</b> <code>GET https://wealth-ui-ten.vercel.app/api/health</code>. It calls the BFF health API, which calls the BSS health check, which checks the database (Neon), Redis and disk. It is public and needs no login, so it touches the whole chain without creating any data.</li>
+  <li><b>Load shape:</b> 1, 5, 10, 25, 50, 100, 250, 500 and 1,000 simultaneous users, each sending a new request as soon as the last one finished (no think time). Each level ran 12&ndash;20 seconds with a short pause between. Run in order from small to large, checking the servers between stages.</li>
+  <li><b>Servers watched every 2&ndash;3 seconds:</b> memory, swap, load, BFF process size and thread count, BSS container memory, CPU and process count, Redis memory and key count.</li>
+  <li><b>Not tested:</b> login (it is rate-limited and uses password hashing), any route that writes data, Kafka, and a real browser. Login is likely to cost much more CPU per request than health, so treat these numbers as a best case for light read traffic.</li>
+</ul>
+
+<h3>Servers</h3>
+<div class="tablewrap"><table>
+  <tr><th>Machine</th><th>RAM</th><th>CPU</th><th>Runs</th><th>Limits</th></tr>
+  <tr><td>Server 65 (<code>10.0.1.153</code>)</td><td>952 MB + 6 GB swap</td><td>2 shared</td><td>BFF (Java), Redis, Apache</td><td>BFF: heap max 320 MB, 512 KB thread stacks</td></tr>
+  <tr><td>BSS VM (<code>10.0.1.54</code>)</td><td>952 MB + 6 GB swap</td><td>2 shared</td><td>BSS (Docker), Caddy</td><td>Container 400 MB, 0.7 CPU, heap max 256 MB, DB pool 3</td></tr>
+  <tr><td>Vercel</td><td>managed</td><td>managed</td><td>UI + API route, Mumbai region (<code>bom1</code>)</td><td>8 s timeout on the BFF call</td></tr>
+</table></div>
+
+<h2>3. Speed test: one user</h2>
+<p>Median of 10 calls each, measured from the machine named. &ldquo;Original&rdquo; is the start of the day (Cloudflare tunnel, US region, cloud Redis).</p>
+<div class="tablewrap"><table>
+  <tr><th>Call</th><th>Original</th><th>Now</th><th>What changed</th></tr>
+  <tr><td>Vercel <code>/api/health</code> (this PC)</td><td>~1.5 s</td><td class="good">0.21&ndash;0.23 s</td><td>Mumbai region, direct BSS route, private Redis</td></tr>
+  <tr><td>BFF health incl. BSS (on 65)</td><td>~0.9 s</td><td class="good">0.085&ndash;0.092 s</td><td>BSS reached directly, not through the tunnel</td></tr>
+  <tr><td>BSS reached from 65</td><td>~0.9 s (Cloudflare)</td><td class="good">0.094 s (private) &middot; 0.15 s (duckdns HTTPS)</td><td>Private address <code>10.0.1.54:8081</code></td></tr>
+  <tr><td>BSS health on its own VM</td><td>~0.10 s</td><td class="good">0.054&ndash;0.068 s</td><td>Redis moved to 65 (private)</td></tr>
+  <tr><td>BFF alone (<code>/actuator/health</code>)</td><td>0.008 s</td><td>0.008 s</td><td>no change</td></tr>
+  <tr><td>Redis <code>PING</code> from the BSS VM</td><td>~20 ms (cloud, connect only)</td><td class="good">2.5 ms (private)</td><td>Redis on server 65</td></tr>
+  <tr><td>Neon database, connect from the BSS VM</td><td>53&ndash;56 ms</td><td class="warn">53&ndash;56 ms</td><td>unchanged: the biggest remaining cost</td></tr>
+  <tr><td>Vercel static login page (no backend)</td><td>&ndash;</td><td>82&ndash;106 ms</td><td>reference point for Vercel itself</td></tr>
+</table></div>
+<p class="small">Other distances from the BSS VM: Aiven Kafka about 40 ms, MongoDB Atlas about 19&ndash;20 ms.</p>
+
+<h2>4. Load test results</h2>
+
+<h3>Health chain, 1 to 1,000 users</h3>
+<div class="tablewrap"><table id="healthTable"></table></div>
+<p class="small">&ldquo;Degraded&rdquo; counts answers that were HTTP 200 but missing the BSS/database/Redis status (the 8-second fallback). &ldquo;Full-chain/s&rdquo; = answers per second that really reached the BSS.</p>
+
+<div class="chart"><div id="c1"></div><div class="legend"><span><i style="background:var(--s1)"></i>All answers per second</span><span><i style="background:var(--s4)"></i>Full-chain answers per second</span></div></div>
+<div class="chart"><div id="c2"></div><div class="legend"><span><i style="background:var(--s1)"></i>Median (p50)</span><span><i style="background:var(--s2)"></i>p95</span><span><i style="background:var(--s3)"></i>p99</span></div></div>
+<div class="chart"><div id="c3"></div><div class="legend"><span><i style="background:var(--warn)"></i>Degraded answers, % of all answers</span></div></div>
+
+<h3>Reference: Vercel static page (touches no backend)</h3>
+<div class="tablewrap"><table id="staticTable"></table></div>
+<p>This page is served from Vercel's edge and shows the limit of the test machine, not of Wealth. It held 515 requests per second at 100 users, then slowed at 500 and timed out 15 % of requests at 1,000.</p>
+
+<h2>5. Server resources during the load</h2>
+<div class="tablewrap"><table id="resTable"></table></div>
+<div class="chart"><div id="c4"></div><div class="legend"><span><i style="background:var(--s1)"></i>BFF process size (server 65)</span><span><i style="background:var(--s2)"></i>BSS container memory</span><span><i style="background:var(--bad)"></i>BSS container limit (400 MB)</span></div></div>
+<ul>
+  <li><b>Server 65:</b> never below 407 MB available. The BFF grew from 233 MB idle to 346 MB at 1,000 users and used at most 171 worker threads. Load average stayed under 2 on 2 CPUs.</li>
+  <li><b>BSS VM:</b> available memory fell from 431 MB idle to 295 MB. The BSS container grew from 242 MB to 376 MB (94 % of its 400 MB limit) and stopped growing, because Tomcat caps at about 200 threads and the Java heap at 256 MB. Swap use moved only from 205 MB to 218 MB. No container kill, 0 restarts.</li>
+  <li><b>BSS CPU</b> sat at 78&ndash;92 % of one core against the 0.7-core limit from 100 users upward, so the BSS is also close to a CPU limit.</li>
+</ul>
+
+<h2>6. Memory calculation</h2>
+
+<h3>6.1 Server 65 (BFF + Redis), 952 MB total</h3>
+<div class="tablewrap"><table>
+  <tr><th>Part</th><th>Idle</th><th>Peak (1,000 users)</th><th>Note</th></tr>
+  <tr><td>BFF (Java)</td><td>233 MB</td><td>346 MB</td><td>heap max 320 MB + thread stacks + native; worst-case estimate ~500 MB with 200 threads</td></tr>
+  <tr><td>Redis</td><td>13 MB</td><td>13 MB</td><td>load test did not store anything in Redis</td></tr>
+  <tr><td>Apache + system</td><td>~155 MB</td><td>~155 MB</td><td>includes <code>fwupd</code>, <code>snapd</code>, <code>packagekitd</code> (~81 MB, not needed)</td></tr>
+  <tr><td><b>Used</b></td><td>402 MB</td><td>~545 MB</td><td></td></tr>
+  <tr><td><b>Available</b></td><td>549 MB</td><td class="good">407 MB (lowest seen)</td><td>plenty of room</td></tr>
+</table></div>
+
+<h3>6.2 BSS VM, 952 MB total</h3>
+<div class="tablewrap"><table>
+  <tr><th>Part</th><th>Idle</th><th>Peak (500&ndash;1,000 users)</th><th>Limit</th></tr>
+  <tr><td>BSS container</td><td>242 MB (60 %)</td><td class="warn">376 MB (94 %)</td><td>400 MB</td></tr>
+  <tr><td>VM available</td><td>431 MB</td><td class="warn">295 MB (lowest seen)</td><td>952 MB total</td></tr>
+  <tr><td>Swap used</td><td>205 MB</td><td>218 MB</td><td>6,144 MB</td></tr>
+</table></div>
+<p>Only 24 MB of headroom remained inside the container at the peak. A heavier request (login, bigger query results) could push it over 400 MB and the container would be killed and restarted (about 50&ndash;100 s of downtime). The VM itself still had 295 MB free, so raising the container limit is cheap.</p>
+
+<h3>6.3 Redis memory: what it really costs</h3>
+<p>What the BSS keeps in Redis (from the code), and what each item costs, <b>measured on the live Redis with real-format test keys</b> (all deleted afterwards; the Redis is back to 0 keys):</p>
+<div class="tablewrap"><table>
+  <tr><th>Item</th><th>Key format</th><th>Lifetime</th><th>Measured size</th></tr>
+  <tr><td>Request-context cache, one per active user</td><td><code>wealth:nexus-requestContext:&lt;user id&gt;</code> &rarr; 83-byte JSON (id, role, session version)</td><td>5 minutes</td><td><b>~276 bytes</b> (272 at 1k keys, 287 at 10k, 276 at 50k; <code>MEMORY USAGE</code> of one key = 216 bytes)</td></tr>
+  <tr><td>Failed-login counter</td><td><code>wealth:rl:login:email:&lt;email&gt;</code> and <code>:login:ip:&lt;ip&gt;</code></td><td>15 minutes</td><td><b>~176 bytes</b> each</td></tr>
+  <tr><td>Registration counter</td><td><code>wealth:rl:auth:ip:&lt;ip&gt;</code></td><td>15 minutes</td><td>~170 bytes (same shape)</td></tr>
+</table></div>
+<p>Redis today: <b>1.2 MB</b> used (1,262,232 bytes), <b>13 MB</b> process size (RSS), cap <b>64 MB</b> (<code>maxmemory</code>, oldest entries dropped first), no disk saving. Memory = about 1.2 MB base + 276 bytes &times; users active in the last 5 minutes. All MB figures here are binary MB (1 MB = 1,048,576 bytes).</p>
+
+<div class="tablewrap"><table id="redisTable"></table></div>
+<p class="small">Process size (RSS) is estimated as 12 MB overhead + 1.2 &times; data. The data figures are measured; the RSS column is an estimate.</p>
+
+<ul>
+  <li><b>1,000 users</b> logged in and active in the same 5 minutes use about <b>0.26 MB</b> of Redis data, about 1.5 MB in total with the base.</li>
+  <li><b>Capacity of the 64 MB cap:</b> (64 MB &minus; 1.2 MB) &divide; 276 bytes &asymp; <b>238,000 active users</b>, and about 374,000 failed-login counters.</li>
+  <li><b>Failed-login flood:</b> every failed attempt makes up to 2 counters (email and IP) of ~176 bytes. Even 100,000 different emails guessed in 15 minutes would use about 17.6 MB for the email counters, well inside the cap, and the cap would drop the oldest entries first.</li>
+  <li><b>Why Redis was idle in this test:</b> the health route never reads or writes these keys. The numbers above come from the measured key sizes, not from the load run.</li>
+</ul>
+
+<h3>6.4 How many users can one server hold? (rule of thumb)</h3>
+<div class="tablewrap"><table>
+  <tr><th>Resource</th><th>Cost per extra simultaneous request</th><th>Limit reached at</th></tr>
+  <tr><td>BFF worker thread</td><td>~0.5 MB stack (512 KB &times; 1) + small heap</td><td>200 threads &rarr; ~100 MB of stacks; peak process size ~500 MB worst case</td></tr>
+  <tr><td>BSS worker thread</td><td>about the same; container grew ~134 MB from idle to peak</td><td>~200 threads; 400 MB container limit is the first wall</td></tr>
+  <tr><td>Database connection</td><td>1 of 3 in the pool</td><td>3 &divide; 0.054 s &asymp; <b>55 database checks/s</b></td></tr>
+  <tr><td>Redis</td><td>~276 bytes per active user</td><td>~238,000 active users</td></tr>
+</table></div>
+
+<h3>6.5 What traffic can the current setup carry?</h3>
+<p>Ceiling for requests that touch the database: about <b>55 per second</b> (measured 49&ndash;68). A real user does not click without pause, so the question is how often each user sends a request:</p>
+<div class="tablewrap"><table id="capTable"></table></div>
+
+<h2>7. Findings and what to change</h2>
+<ol>
+  <li><b>Database connection pool is only 3.</b> Production defaults to <code>wealth.jdbc.pool-size=3</code>, and the code allows up to 10. Each extra connection adds about 18 requests per second (1 &divide; 0.054 s) until the CPU limit is hit. Try 6&ndash;8 and re-test. <span class="tag warn">needs approval: server setting</span></li>
+  <li><b>The Neon round trip (54 ms) caps everything.</b> A database in Mumbai or on a private Hyderabad VM (about 1&ndash;10 ms) would raise the ceiling several times with the same pool. This is the single biggest lever. <span class="tag warn">needs a plan</span></li>
+  <li><b>BSS CPU is a co-limit.</b> The container ran at 78&ndash;92 % against a 0.7-core cap, while the VM has 2 cores. Raising <code>--cpus</code> to about 1.2 would give headroom. <span class="tag warn">needs approval: container change</span></li>
+  <li><b>BSS container memory is at 94 % at peak.</b> Raise the container limit from 400 MB to about 480 MB (the VM has 295&ndash;431 MB free) or lower the heap. <span class="tag warn">needs approval</span></li>
+  <li><b>The health check hits the database every time.</b> Under load, health probes themselves use the 3 precious connections. Caching the result for 5&ndash;10 seconds would remove that, and the Vercel route's 8-second fallback would stop hiding the BSS status so often.</li>
+  <li><b>Test the real flows.</b> Login (password hashing, rate limiting), registration and the data routes were not tested here. They will need more CPU and memory per request than health. Re-run with a test user and a stronger load machine (a small Linux VM near the servers) to measure above 500 users cleanly.</li>
+  <li><b>Housekeeping:</b> stopping the unneeded system services on server 65 (<code>fwupd</code>, <code>snapd</code>, <code>packagekitd</code>) would free about 81 MB.</li>
+</ol>
+
+<div class="ok"><b>Bottom line:</b> the setup is stable up to 1,000 simultaneous users, but it is built for about 50&ndash;70 database-backed requests per second. For typical use (hundreds of users, one request every 10&ndash;30 seconds each) that is enough. For one thousand users all clicking at once, expect waiting of several seconds until the pool, the database distance and the BSS CPU limit are improved.</div>
+
+<h2>8. Method notes</h2>
+<ul>
+  <li>Load generator: a small Node 20 script in Docker on the laptop (kept outside the repo), one HTTP/1.1 connection per simulated user, 30-second request timeout, latencies measured at the client in milliseconds.</li>
+  <li>Latency percentiles are computed over successful (HTTP 200) answers. Timeouts are counted as errors.</li>
+  <li>Server samples were taken over SSH from each machine every 2&ndash;3 seconds; the peaks shown are the highest or lowest value seen in each stage.</li>
+  <li>Redis key sizes: 1,000, 10,000 and 50,000 real-format keys were inserted and deleted on the live Redis, using ids that begin <code>00000000-0000-0000-0000-</code> so they could not clash with real users; the Redis was empty before and after.</li>
+  <li>Each level ran once, for 12&ndash;20 seconds. Run-to-run variation is real (for example 50 users came out slower than 25); treat single numbers as indicative, trends as reliable.</li>
+  <li>The Vercel production deployment and both servers were live during the test. No data was written to the database.</li>
+</ul>
+
+</div>
+
+<script>
+const health = [
+  {c:1,   req:45,   ok:45,   rps:3.6,  p50:244,  p95:649,   p99:2541,  max:2541,  err:0,   deg:0},
+  {c:5,   req:142,  ok:142,  rps:11.5, p50:301,  p95:1091,  p99:2884,  max:2884,  err:0,   deg:0},
+  {c:10,  req:436,  ok:436,  rps:35.7, p50:322,  p95:522,   p99:798,   max:1324,  err:0,   deg:0},
+  {c:25,  req:712,  ok:712,  rps:57.4, p50:455,  p95:862,   p99:992,   max:1186,  err:0,   deg:0},
+  {c:50,  req:562,  ok:562,  rps:44.7, p50:841,  p95:3265,  p99:3649,  max:4360,  err:0,   deg:0},
+  {c:100, req:764,  ok:764,  rps:56.7, p50:1449, p95:3506,  p99:4995,  max:7523,  err:0,   deg:7},
+  {c:250, req:1431, ok:1431, rps:78.7, p50:2956, p95:5942,  p99:7578,  max:11695, err:0,   deg:187},
+  {c:500, req:1493, ok:1493, rps:72.9, p50:6267, p95:12331, p99:13981, max:16653, err:0,   deg:369},
+  {c:1000,req:2350, ok:2348, rps:84.8, p50:9562, p95:18001, p99:23913, max:25681, err:2,   deg:979}
+];
+health.forEach(r => { r.degPct = r.deg / r.ok * 100; r.full = r.rps * (1 - r.deg / r.ok); });
+
+const stat = [
+  {c:1,   req:70,   rps:8.7,   p50:106,  p95:189,  p99:543,  err:0},
+  {c:10,  req:1132, rps:139.5, p50:82,   p95:161,  p99:296,  err:0},
+  {c:100, req:4235, rps:515.3, p50:158,  p95:352,  p99:789,  err:0},
+  {c:500, req:2772, rps:296.9, p50:1849, p95:3291, p99:3368, err:0},
+  {c:1000,req:1149, rps:91.6,  p50:8619, p95:9133, p99:9191, err:172}
+];
+
+const res = [
+  {st:"1&ndash;10 users",    a65:547, rss:245, thr:30,  ld:1.00, aB:405, ctr:277, cpu:70, pid:43,  sw:205},
+  {st:"25&ndash;100 users",  a65:481, rss:284, thr:120, ld:1.82, aB:350, ctr:316, cpu:86, pid:133, sw:206},
+  {st:"250 users",           a65:426, rss:329, thr:170, ld:0.73, aB:323, ctr:336, cpu:92, pid:182, sw:209},
+  {st:"500 users",           a65:427, rss:328, thr:170, ld:0.30, aB:299, ctr:376, cpu:78, pid:184, sw:218},
+  {st:"1,000 users",         a65:407, rss:346, thr:171, ld:0.26, aB:295, ctr:373, cpu:83, pid:184, sw:218}
+];
+
+const fmt = n => n.toLocaleString("en-US");
+const sec = ms => (ms / 1000).toFixed(ms < 1000 ? 2 : 1) + " s";
+
+function table(id, head, rows) {
+  document.getElementById(id).innerHTML = "<tr>" + head.map(h => "<th>" + h + "</th>").join("") + "</tr>" +
+    rows.map(r => "<tr>" + r.map(c => "<td>" + c + "</td>").join("") + "</tr>").join("");
+}
+
+table("healthTable", ["Users","Requests","All/s","Full-chain/s","p50","p95","p99","Slowest","Errors","Degraded"],
+  health.map(r => [fmt(r.c), fmt(r.req), r.rps.toFixed(1), r.full.toFixed(1), sec(r.p50), sec(r.p95), sec(r.p99), sec(r.max),
+    r.err ? '<span class="bad">' + r.err + " timeout</span>" : "0",
+    r.deg ? '<span class="' + (r.degPct > 20 ? "bad" : "warn") + '">' + r.deg + " (" + r.degPct.toFixed(1) + "%)</span>" : "0"]));
+
+table("staticTable", ["Users","Requests","Per second","p50","p95","p99","Timeouts"],
+  stat.map(r => [fmt(r.c), fmt(r.req), r.rps.toFixed(1), sec(r.p50), sec(r.p95), sec(r.p99), r.err ? '<span class="bad">' + r.err + " (15 %)</span>" : "0"]));
+
+table("resTable", ["Stage","65: lowest free","BFF size","BFF threads","65: load","BSS VM: lowest free","BSS container","of 400 MB","BSS CPU peak","BSS threads/procs","BSS VM swap"],
+  res.map(r => [r.st, r.a65 + " MB", r.rss + " MB", r.thr, r.ld.toFixed(2), r.aB + " MB",
+    r.ctr + " MB", '<span class="' + (r.ctr / 400 > .9 ? "warn" : "good") + '">' + Math.round(r.ctr / 4) + " %</span>", r.cpu + " %", r.pid, r.sw + " MB"]));
+
+// Redis model: measured 276 bytes per active user, 1,262,232 bytes base, 64 MB cap
+const base = 1262232, per = 276, cap = 67108864;
+const users = [1, 100, 1000, 10000, 100000, 238000];
+table("redisTable", ["Active users (last 5 min)","Cache data","Redis used (with base)","Estimated process size","% of 64 MB cap"],
+  users.map(n => {
+    const d = n * per, t = base + d, rss = 12 + (t / 1048576) * 1.2;
+    const pct = Math.min(100, t / cap * 100);
+    return [fmt(n), d < 1048576 ? (d / 1024).toFixed(1) + " KB" : (d / 1048576).toFixed(1) + " MB",
+      (t / 1048576).toFixed(2) + " MB", "~" + Math.round(rss) + " MB",
+      '<span class="' + (pct > 95 ? "warn" : "good") + '">' + pct.toFixed(1) + " %</span>"];
+  }));
+
+// Capacity: ceiling ~55 database-backed requests per second
+const ceil = 55;
+const cases = [[100, 10], [100, 30], [500, 30], [1000, 60], [1000, 30], [1000, 10]];
+table("capTable", ["Users online","Each sends a request every","Requests per second","% of the ~55/s ceiling","Expected result"],
+  cases.map(([u, s]) => {
+    const rps = u / s, p = rps / ceil * 100;
+    const verdict = p <= 50 ? '<span class="tag good">comfortable</span>' : p <= 90 ? '<span class="tag warn">busy, some waiting</span>' : '<span class="tag bad">queueing, seconds of waiting</span>';
+    return [fmt(u), s + " s", rps.toFixed(1), p.toFixed(0) + " %", verdict];
+  }));
+
+// charts
+const NS = "http://www.w3.org/2000/svg";
+function chart(id, o) {
+  const W = 960, H = 300, L = 62, R = 18, T = 14, B = 44;
+  const xs = o.cats, n = xs.length, ymax = o.ymax;
+  const X = i => L + (W - L - R) * (i / (n - 1));
+  const Y = v => T + (H - T - B) * (1 - v / ymax);
+  let s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + o.label + '">';
+  for (let k = 0; k <= 4; k++) {
+    const v = ymax * k / 4, y = Y(v);
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="var(--line)"/>';
+    s += '<text x="' + (L - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="12" fill="var(--muted)">' + o.tick(v) + "</text>";
+  }
+  xs.forEach((x, i) => { s += '<text x="' + X(i) + '" y="' + (H - 22) + '" text-anchor="middle" font-size="12" fill="var(--muted)">' + fmt(x) + "</text>"; });
+  s += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="12" fill="var(--muted)">simultaneous users</text>';
+  if (o.hline) { const y = Y(o.hline.v); s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="var(--bad)" stroke-dasharray="6 5"/>'; }
+  o.series.forEach(se => {
+    if (o.bars) {
+      const bw = Math.min(46, (W - L - R) / n * 0.5);
+      se.v.forEach((v, i) => { s += '<rect x="' + (X(i) - bw / 2) + '" y="' + Y(v) + '" width="' + bw + '" height="' + (Y(0) - Y(v)) + '" rx="3" fill="' + se.color + '"/>'; s += '<text x="' + X(i) + '" y="' + (Y(v) - 5) + '" text-anchor="middle" font-size="11" fill="var(--muted)">' + o.tick(v) + "</text>"; });
+    } else {
+      s += '<polyline fill="none" stroke="' + se.color + '" stroke-width="2.5" points="' + se.v.map((v, i) => X(i) + "," + Y(v)).join(" ") + '"/>';
+      se.v.forEach((v, i) => { s += '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="3.5" fill="' + se.color + '"/>'; });
+    }
+  });
+  document.getElementById(id).innerHTML = s + "</svg>";
+}
+const cs = health.map(r => r.c);
+chart("c1", {label: "Answers per second by users", cats: cs, ymax: 100, tick: v => Math.round(v), series: [
+  {color: "var(--s1)", v: health.map(r => r.rps)}, {color: "var(--s4)", v: health.map(r => r.full)}]});
+chart("c2", {label: "Latency by users", cats: cs, ymax: 25, tick: v => Math.round(v) + " s", series: [
+  {color: "var(--s1)", v: health.map(r => r.p50 / 1000)}, {color: "var(--s2)", v: health.map(r => r.p95 / 1000)}, {color: "var(--s3)", v: health.map(r => r.p99 / 1000)}]});
+chart("c3", {label: "Degraded answers by users", cats: cs, ymax: 50, bars: true, tick: v => Math.round(v) + "%", series: [
+  {color: "var(--warn)", v: health.map(r => r.degPct)}]});
+chart("c4", {label: "Memory peaks by stage", cats: [10, 100, 250, 500, 1000], ymax: 450, tick: v => Math.round(v), hline: {v: 400}, series: [
+  {color: "var(--s1)", v: res.map(r => r.rss)}, {color: "var(--s2)", v: res.map(r => r.ctr)}]});
+</script>
+</body>
+</html>

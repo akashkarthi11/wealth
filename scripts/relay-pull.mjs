@@ -5,12 +5,13 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 const URL_ = process.env.RELAY_URL || 'https://app-dusky-kappa-29.vercel.app/api/relay';
+const REPO = process.env.REPO; // owner/name; unset targets the relay's home repo
 const BRANCH = process.env.BRANCH, BASE = process.env.BASE;
 const secret = readFileSync('/sec/secret.txt', 'utf8').trim();
 const post = async (body, tries = 3) => {
   for (let i = 1; ; i++) {
     try {
-      const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + secret }, body: JSON.stringify(body) });
+      const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + secret }, body: JSON.stringify({ repo: REPO, ...body }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw Object.assign(new Error('relay ' + r.status + ': ' + (d.error || '')), { final: r.status < 500 });
       return d;
