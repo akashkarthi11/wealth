@@ -97,6 +97,7 @@ Each module fix note should include:
 
 | Date | Plan | Status |
 |---|---|---|
+| 2026-12-06 | **[SMS reminders sent from the owner's phone](plans/2026-12-06-sms-reminders-from-the-phone-plan.md)** | Draft for owner review: no code until decisions D1-D6 are answered and the e-mail reminders (migration 0106) are pushed |
 | 2026-11-27 | **[API usage, internal and external, counted in Redis and saved once](plans/2026-11-27-api-usage-counting-plan.md)** | Draft for owner review: no code until decisions D1-D10 are answered |
 | 2026-11-27 | **[Nexus read cache refreshed through Kafka (totals, Refresh button, admin refresh time)](plans/2026-11-27-nexus-cache-refresh-via-kafka-plan.md)** | Draft for owner review: no code until decisions D1-D12 are answered |
 | 2026-11-26 | **[Angel One integration (read-only view in the BSS, BFF and UI)](plans/2026-11-26-angel-one-integration-plan.md)** | Draft for owner review: live read-only test passed from the BSS VM; no code until decisions D1-D7 are answered |

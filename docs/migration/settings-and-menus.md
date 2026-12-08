@@ -83,3 +83,9 @@ Nullable columns for what Angel One reports besides quantity and price: `wealth_
 ## Phone status for bank SMS (migration 0082)
 
 The Wealth SMS app sends a `status` object with every call (`sms-ingest/push`, `banks`, `suggest`): `appVersion`, `autoSending` (`on` = SMS access allowed and no battery limit, `limited` = the phone restricts the app in the background, `off` = SMS access not allowed), `syncMinutes` (the timed catch-up interval, 0 = off), `lastSeen` and `lastSync` (one line each, a sender id and a time, never the SMS text). The BSS keeps the last report on `wealth_sms_devices` (`app_version`, `auto_sending`, `sync_minutes`, `last_sms_seen`, `last_catch_up`, `status_at`) and returns it as `status` on each phone in `sms/device/list`. Connections > SMS shows it under each phone and in its badge (Working / May stop / Off). A call without a status changes nothing.
+
+## Claude work (migration 0111, 2026-12-06)
+Settings > Claude work, menu row `settings-claude-work` (admin only, sort 100). Read only: `POST claude-work/list` (BFF `/claude-work/list` to BSS `/claude-work/list`) returns the counts of the `wealth_job_queue` rows whose `handler_key` is `claude_agent` (waiting, running, stalled, done, failed, done in 24 h), the agents working now and the 100 newest items.
+- An agent is a running item whose lock has not run out; its name is `payload.worker` (written by the worker when it takes the item). A running item whose `locked_until` has passed is stalled, not an agent. Agents working = distinct names.
+- `payload.instruction` is the work, `payload.requested_by` who asked, `result.answer` the answer, `error` the failure. No table or column was added.
+- Rows with this handler must carry a very large `min_budget_ms` (2000000000): the app's own worker (`claimNext`, `api/_lib/job-queue.js`) takes any pending row whose budget fits, whatever its handler, so this keeps it from taking Claude work.
