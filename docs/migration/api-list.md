@@ -77,6 +77,10 @@ Every API of the new stack, one row each. Built from the old routes (`api/_route
 | TXN-08 | `transactions/assign/suggestions` | U, G | — | `List<AssignSuggestionDto>` | `GET /api/transaction-review` | R transactions, accounts | |
 | TXN-09 | `transactions/assign/update` | U, G | `AssignRequestDto` | `Integer` (rows) | `POST /api/transaction-review {action:'assign'}` | W transactions | |
 | TXN-10 | `transactions/duplicate/update` | U, G | `DuplicateRequestDto` | `Boolean` | `{action:'mark_duplicate'}` | W transactions | |
+| TXN-11 | `transactions/category/similar` | U | `CategorySetRequestDto` | `CategorySimilarDto` | new | R transactions, wealth_category_rules | Built 2026-12-09 (payee, earlier count, rule, locked) |
+| TXN-12 | `transactions/category/set` | U | `CategorySetRequestDto` | `CategorySetResultDto` | new | W transactions, wealth_category_rules | Built 2026-12-09 (optional rule, optional earlier payments) |
+| TXN-13 | `transactions/category/rules` | U | — | `CategoryRuleListDto` | new | R wealth_category_rules | Built 2026-12-09 |
+| TXN-14 | `transactions/category/rule/delete` | U | `IdRequestDto` | `Boolean` | new | W wealth_category_rules | Built 2026-12-09 |
 
 ## Investments
 
@@ -89,6 +93,9 @@ Every API of the new stack, one row each. Built from the old routes (`api/_route
 | INV-04 | `investments/prices/record` † | U, G | `PriceRecordRequestDto` | `PriceRecordResultDto` | `POST /api/prices` | W instrument_prices | |
 | INV-05 | `investments/angel/view` | A | — | `AngelOneDto` | `GET /api/angel` | none (Angel One SmartAPI, read only) | |
 | INV-06 | daily price refresh | S | — | — | cron `refresh-market-prices` | W instrument_prices | |
+| INV-08 | `investments/bond/list` | U | — | `BondListDto` | none (new: each bond held, its terms and its payout calendar) | R holdings, accounts, instruments, bond_terms, bond_payouts | Built 2026-12-09 |
+| INV-09 | `investments/bond/lookup` | U, admin | `BondLookupRequestDto` | `BondLookupDto` | none (new: reads a bond's terms from the web through Exa; saves nothing) | R connections (the Exa key) | Built 2026-12-09 |
+| INV-10 | `investments/bond/save` | U, admin | `BondSaveRequestDto` | `BondDto` | none (new: saves the holding, the bond's terms and its payout calendar; `previewOnly` returns the calendar and saves nothing) | W instruments, holdings, instrument_prices, bond_terms, bond_payouts | Built 2026-12-09 |
 
 ## Interest
 

@@ -117,6 +117,11 @@ Whenever the user asks about their portfolio or stocks:
 - Keep explanations concise and avoid unnecessary long write-ups.
 - Do not suggest F&O or non-Indian markets unless the user explicitly asks.
 
+## 6a. Buttons look and work the same on every broker card (added 2026-12-10)
+- Every broker card (Angel One, Zerodha, Upstox, INDstocks, future ones) uses the same button styles: Save is the only filled green button; Test, Fetch holdings, Sign in and Copy are outlined; Disconnect is the red outline. Same order: Disconnect, the action, Save.
+- Do not give one broker a different style for the same job. A button the broker does not need is shown greyed (disabled), not hidden or styled differently; say why in a short hint.
+- Links styled as buttons have no underline.
+
 ## 7. Assistant responsibility and verification
 - Apply these rules yourself; do not treat them merely as application documentation.
 - Before a Wealth operation, consult this file on the selected working branch when accessible.

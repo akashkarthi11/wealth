@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Life planner v2: answer first, inflation-aware, editable, consent before AI</title>
+<style>
+:root{--bg:#171717;--panel:#1f1f1f;--panel2:#272727;--line:#3a3a3a;--strong:#8a8a8a;--track:#727272;--text:#f2f2f2;--muted:#c4c4c4;--green:#6CC48C;--primary:#4FAF73;--onp:#171717;--danger:#f08a86;--dfill:#A31C1B;--warn:#d9a441;--blue:#8fa9f7}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:100%/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,summary{font:inherit;color:inherit}
+button,summary{cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.harness{padding:24px;max-width:1240px;margin:0 auto}
+.harness h1{margin:0 0 4px;font-size:1.4rem}.harness p{margin:0 0 16px;color:var(--muted)}
+.frames{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.cap{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+iframe{border:10px solid #2a2a2a;border-radius:34px;background:var(--bg);display:block}
+.links a{color:var(--green);margin-right:14px}
+.note{background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--primary);border-radius:12px;padding:14px 16px;margin-top:24px}.note li{margin:4px 0;color:var(--muted)}.note b{color:var(--text)}
+.states{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:.9rem}.st b{display:block;margin-bottom:4px}
+/* ---- app ---- */
+.app{container-type:inline-size;max-width:1280px;margin:0 auto;padding:14px 14px 40px}
+@media (min-height:700px){.app{padding-top:24px}}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.top h1{margin:0;font-size:1.25rem}
+.dots{display:flex;gap:6px;align-items:center;list-style:none;margin:0;padding:0;color:var(--muted);font-size:.82rem}
+.dot{width:26px;height:6px;border-radius:3px;background:#6b6b6b}.dot.on{background:var(--primary)}
+.tools{display:flex;gap:8px;align-items:center}
+.pill{min-height:44px;min-width:44px;padding:6px 12px;border-radius:22px;border:1px solid var(--strong);background:var(--panel2)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.form{max-width:720px;margin-left:auto;margin-right:auto}
+.card h2{margin:0 0 4px;font-size:1.1rem}.card h2:focus{outline:none}
+.hint{color:var(--muted);font-size:.85rem;margin:0 0 10px}
+.sub{color:var(--muted);font-size:.85rem}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend,label.l{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 6px;padding:0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;min-width:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--strong);background:var(--panel2);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.chip[aria-checked=true]{background:var(--primary);color:var(--onp);border-color:var(--primary);font-weight:600}
+.chip[aria-checked=true]::before{content:"\2713"}
+.fgrid{display:grid;gap:0 16px;grid-template-columns:1fr}
+.fld{margin-top:10px}
+.inp{display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--strong);border-radius:10px;padding:0 10px;min-height:48px}
+.inp input{flex:1;min-width:0;background:transparent;border:0;outline:0;font-size:1.1rem;font-weight:600;min-height:44px}
+.inp:focus-within{outline:3px solid #fff;outline-offset:2px}
+.inp b{color:var(--muted);font-weight:400}
+.err{color:var(--danger);font-size:.85rem;margin:6px 0 0}
+details{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:0 12px;margin-top:12px}
+details>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600}
+details[open]>summary{margin-bottom:6px}
+.sumline{font-weight:400;color:var(--muted);font-size:.85rem}
+input[type=range]{width:100%;height:44px;accent-color:#4FAF73}
+.btn{min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--primary);color:var(--onp);font-weight:700}
+.btn:disabled,.btn[aria-disabled=true]{opacity:.5;cursor:not-allowed}
+.btn.sec{background:var(--panel2);color:var(--text);border:1px solid var(--strong);font-weight:500}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.disc{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+.notice{font-size:.85rem;color:var(--muted);background:var(--panel2);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+/* result */
+.res{display:grid;gap:12px}
+.hero{border-top:3px solid var(--primary)}
+.big{font-size:2.1rem;font-weight:700;line-height:1.15}
+.big small{font-size:.9rem;font-weight:400;color:var(--muted)}
+.kv{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+.kv div{background:var(--panel2);border-radius:10px;padding:10px;min-width:0}.kv small{display:block;color:var(--muted);font-size:.8rem}.kv b{font-size:1.05rem;overflow-wrap:anywhere}
+.verdict{border-left:4px solid var(--warn);background:var(--panel2);border-radius:10px;padding:10px 12px;margin-top:10px}
+.verdict.ok{border-left-color:var(--primary)}.verdict.act{border-left-color:var(--dfill)}
+.verdict .lab{display:block;font-weight:700;color:var(--danger)}
+.tag{font-size:.78rem;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.tag.met{background:var(--primary);color:var(--onp)}.tag.watch{background:var(--warn);color:#171717}
+.check{border-top:1px solid var(--line);padding:10px 0}
+.check .h{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.meter{position:relative;height:8px;background:var(--track);border-radius:4px;margin:8px 0 4px}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--primary)}
+.meter i.w{background:var(--warn)}.meter u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text)}
+.ladder{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:12px}
+.ladder li{display:grid;grid-template-columns:34px 1fr;gap:10px}
+.n{width:34px;height:34px;border-radius:50%;background:var(--primary);color:var(--onp);display:grid;place-items:center;font-weight:700}.n.o{background:transparent;border:2px solid var(--strong);color:var(--text)}
+.bar{height:10px;background:var(--track);border-radius:5px;overflow:hidden;margin:6px 0 2px;display:flex}.bar i{display:block;height:100%}.bar .now{background:var(--primary)}.bar .proj{background:repeating-linear-gradient(45deg,#4FAF73 0 4px,#2e6b45 4px 8px);opacity:.7}
+.alt{display:grid;gap:6px;margin-top:8px}.alt div{display:flex;justify-content:space-between;gap:8px;background:var(--panel2);border-radius:10px;padding:8px 10px}
+.ai{border-left:4px solid var(--blue)}
+.cb{display:flex;gap:10px;align-items:flex-start;min-height:44px;margin:8px 0}
+.cb input{width:24px;height:24px;margin-top:4px;accent-color:#4FAF73;flex:0 0 24px}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--strong);border-top-color:var(--green);border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+dl.how{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:6px 0;font-size:.85rem}dl.how dt{color:var(--muted)}dl.how dd{margin:0;text-align:right;font-weight:600}
+@container (min-width:560px){.fgrid{grid-template-columns:1fr 1fr}.res{grid-template-columns:1fr 1fr;align-items:stretch}.res .span{grid-column:1/-1}.kv{grid-template-columns:repeat(2,1fr)}}
+@container (min-width:1000px){.res{grid-template-columns:1.1fr 1fr 1fr}.res .span{grid-column:auto}.res .ladder-card{grid-column:2/-1}.res .full{grid-column:1/-1}}
+@media (max-height:500px) and (orientation:landscape){
+ .app{padding:8px 12px 12px}.top{margin-bottom:6px}.top h1{font-size:1.05rem}.card{padding:10px}.big{font-size:1.6rem}
+ .card .hint{display:none}.fgrid{grid-template-columns:1fr 1fr}.btns{position:sticky;bottom:0;background:var(--panel);padding:8px 0;margin:8px 0 0}
+}
+@media (max-width:340px){.top h1{font-size:1.05rem}.kv{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<script>
+const EMBED=new URLSearchParams(location.search).has('embed');
+if(!EMBED){
+document.body.innerHTML=`
+<div class="harness">
+<h1>AI Life planner v2: answer first, inflation-aware, editable</h1>
+<p>Built from 20 tester reports on the first design. All frames are live: type in the fields, change the goal, tick the consent, press the buttons.</p>
+<p class="links"><a href="?embed=1&demo=new">Demo: first job</a><a href="?embed=1&demo=debt">Demo: card debt</a><a href="?embed=1&demo=soon">Demo: retiring in 2 years</a><a href="?embed=1&demo=var">Demo: irregular income</a><a href="ai-life-planner-design.html">v1 (before)</a></p>
+<div class="frames">
+<div><p class="cap">Phone portrait 390 x 844</p><iframe src="?embed=1" width="410" height="864" title="phone portrait"></iframe></div>
+<div><p class="cap">Phone landscape 844 x 390</p><iframe src="?embed=1" width="864" height="410" title="phone landscape"></iframe></div>
+</div>
+<p class="cap" style="margin-top:28px">Desktop 1280 wide</p><iframe src="?embed=1" width="1300" height="800" title="desktop"></iframe>
+<p class="cap" style="margin-top:28px">After you save: the Overview dashboard shows your money health</p>
+<div class="states" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+<div class="st" style="border-top:3px solid var(--primary)"><b style="font-size:1.05rem">Money health <a href="#" style="float:right;color:var(--text);border:1px solid var(--strong);border-radius:10px;padding:8px 14px;text-decoration:none;font-weight:600">Open plan</a></b>
+<span class="sub" style="color:var(--muted)">Four rule checks on your own figures from your saved plan. Not a credit score.</span>
+<p style="margin:10px 0 6px"><b style="font-size:1.4rem">2 of 4</b> checks met</p>
+<div style="display:grid;gap:0">
+<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:8px 0"><span>Share of income saved: <b>18.3%</b></span><span style="background:var(--warn);color:#171717;border-radius:999px;padding:1px 9px;font-weight:700;font-size:.78rem">&#9670; Room to improve</span></div>
+<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:8px 0"><span>Emergency money: <b>0.9 months</b> <small style="color:var(--muted)">(target 6 months)</small></span><span style="background:var(--warn);color:#171717;border-radius:999px;padding:1px 9px;font-weight:700;font-size:.78rem">&#9670; Room to improve</span></div>
+<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:8px 0"><span>Card use: <b>12% of limit</b></span><span style="background:var(--primary);color:var(--onp);border-radius:999px;padding:1px 9px;font-weight:700;font-size:.78rem">&#10003; Met</span></div>
+<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:8px 0"><span>Loan payments: <b>4% of income</b></span><span style="background:var(--primary);color:var(--onp);border-radius:999px;padding:1px 9px;font-weight:700;font-size:.78rem">&#10003; Met</span></div></div>
+<p class="sub" style="margin:10px 0 0;color:var(--muted)">Home: save <b style="color:var(--text)">₹20,700 a month</b> (today's money)</p></div>
+<div class="st" style="border-top:3px solid var(--strong)"><b style="font-size:1.05rem">Money health (before you plan)</b>
+<span style="color:var(--muted)">Tell us your age and a goal. We check four things about your money and work out what to save each month.</span>
+<p><a href="#" style="display:inline-block;color:var(--text);border:1px solid var(--strong);border-radius:10px;padding:12px 16px;text-decoration:none;font-weight:600">Plan a goal</a></p></div>
+</div>
+<div class="note"><b>What changed from v1, and which tester finding it answers</b><ul>
+<li><b>Answer first:</b> the result opens with "Save ₹X a month" and the date; the health check is a collapsed line below. (UX, product)</li>
+<li><b>Inflation:</b> every target is in today's money; growth is split into growth and inflation and the plan uses the real rate. Future-money figure shown. Retirement uses 30 times yearly spending (editable) and the safety net grows at most 3%. (expert, sceptic, 7 personas)</li>
+<li><b>One set of numbers:</b> "Left over each month" = income minus spending; the 20% target is one rounded figure everywhere; a "How was this worked out?" panel lists every input. (sceptic, freelancer, parent)</li>
+<li><b>Editable:</b> every figure is a typed field with lakh and crore words; time in months or years; no +/- tapping. (8 personas)</li>
+<li><b>Safety net:</b> 6 months base, 9 with dependants, plus 3 if income varies; can be switched off per plan. (expert, freelancer, student)</li>
+<li><b>New paths:</b> small purchase goal; debt payoff with interest and total interest; retiring-soon "how long it may last"; retire at 55 / 60 / 65 comparison; low-month income test; several goals in one list. Couples need a household mode, left as a later step.</li>
+<li><b>Consent and privacy:</b> notice before step 1; unticked consent before the AI; age band only; Delete my answers; Hide amounts.</li>
+<li><b>Bugs closed (QA 16):</b> bad URL values, zero or blank income, spend or card limit, unreachable goals ("cannot be reached", never a fake figure), age and retire-age ranges, goal edits kept, slider label live, step clamped.</li>
+<li><b>Accessibility (11):</b> no full redraw losing focus, live announcements, labelled fields, radio groups, 3:1 borders, rem text, visible focus ring, 44px targets.</li>
+<li><b>Layout:</b> landscape two-column form with sticky buttons; result 2 columns from 560px and 3 from 1000px; form card capped on desktop.</li>
+<li><b>Wording:</b> plain terms (Left over, Short by, Steps to take, Room to improve); the AI only adds one short paragraph and is optional.</li>
+</ul></div>
+<div class="note"><b>To build (only after the owner decides)</b><ul>
+<li>Maths in BSS by rule (same functions as here), storage table for the answers (owner decision and migration), BFF routes, UI wizard, agent prompt that gets only computed figures and an age band.</li>
+<li>Server limits: age 18 to 80, amounts capped, growth 0 to 12, inflation 0 to 12. Do not log answers or prompts.</li>
+<li>Open choices to confirm: 30 times for retirement, 6-month base, default growth 6% and inflation 5%, EMI guide of 40%.</li>
+</ul></div>
+</div>`;
+}else{ document.body.innerHTML='<div class="sr" id="live" aria-live="polite"></div><div class="app" id="app"></div>'; run(); }
+
+function run(){
+const q=new URLSearchParams(location.search);
+const BASE=()=>({age:32,retire:60,dep:0,varies:false,income:135677,low:80000,spend:110844,emi:6000,bank:100000,invest:200000,debts:30000,cardLimit:250000,cardUsed:30000,bill:12000,billDue:'18 Dec',pension:0,rate:18,
+ step:1,goal:'safety',target:0,t:12,u:'months',have:0,growth:6,inf:5,mult:30,bankFirst:true,monthly:null,consent:false,made:'idle',saved:false,list:[],hide:false,deleted:false});
+let S=BASE();
+const demo=q.get('demo');
+if(demo==='new')Object.assign(S,{age:24,income:45000,low:45000,spend:33000,emi:0,bank:8000,invest:0,debts:0,cardLimit:0,cardUsed:0,bill:0,goal:'buy'});
+if(demo==='debt')Object.assign(S,{age:36,income:90000,low:90000,spend:70000,emi:8000,bank:15000,invest:0,debts:400000,cardLimit:300000,cardUsed:240000,bill:24000,rate:36,goal:'debt'});
+if(demo==='soon')Object.assign(S,{age:58,retire:60,income:150000,low:150000,spend:80000,emi:0,bank:800000,invest:9000000,debts:0,pension:30000,goal:'retire'});
+if(demo==='var')Object.assign(S,{age:29,varies:true,income:90000,low:30000,spend:55000,emi:0,bank:60000,invest:20000,debts:0,cardLimit:100000,cardUsed:10000,bill:0,goal:'safety'});
+const money=n=>S.hide?'₹ ••••':(n<0?'-':'')+'₹'+Math.abs(Math.round(n)).toLocaleString('en-IN');
+const plain=n=>Math.round(n).toLocaleString('en-IN');
+const wordsOf=n=>n>=1e7?'('+(n/1e7).toFixed(2).replace(/\.?0+$/,'')+' crore)':n>=1e5?'('+(n/1e5).toFixed(2).replace(/\.?0+$/,'')+' lakh)':'';
+const GOALS={safety:'Emergency money (a safety net)',buy:'Something to buy (bike, phone, trip)',home:'A home',edu:"My child's studies",retire:'Life after work (retirement)',debt:'Clear my debt',custom:'Something else'};
+const mo=n=>n+(n===1?' month':' months');
+const cushionM=()=>S.goal==='debt'?1:Math.min(12,(S.dep>=1?9:6)+(S.varies?3:0));
+const mths=()=>S.goal==='retire'?Math.max(1,(S.retire-S.age)*12):Math.max(1,Math.round(S.u==='years'?S.t*12:S.t));
+function setGoal(g){
+ if(!GOALS[g])g='safety';
+ S.goal=g;S.monthly=null;S.made='idle';S.bankFirst=g!=='buy';
+ if(g==='safety'){S.target=Math.round(cushionM()*S.spend);S.t=3;S.u='years';S.have=S.bank}
+ else if(g==='buy'){S.target=120000;S.t=12;S.u='months';S.have=0}
+ else if(g==='home'){S.target=2500000;S.t=8;S.u='years';S.have=0}
+ else if(g==='edu'){S.target=1500000;S.t=12;S.u='years';S.have=0}
+ else if(g==='retire'){S.target=Math.round(S.mult*Math.max(0,S.spend-S.pension)*12);S.have=S.invest}
+ else if(g==='debt'){S.target=S.debts;S.t=12;S.u='months';S.have=0}
+ else{S.target=1000000;S.t=5;S.u='years';S.have=0}
+}
+setGoal(S.goal);
+if(q.get('goal'))setGoal(q.get('goal'));
+S.step=Math.min(4,Math.max(1,parseInt(q.get('step'),10)||1));
+const effG=()=>S.goal==='safety'?Math.min(S.growth,3):S.growth;
+const realM=()=>Math.pow((1+effG()/100)/(1+S.inf/100),1/12)-1;
+const bankGap=()=>(S.goal==='safety'||!S.bankFirst)?0:Math.max(0,cushionM()*S.spend-S.bank);
+function simulate(m,tg,have,gapIn){ // months to reach tg saving m a month (today's money), null if never in 60 years
+ if(S.goal==='debt')return null;
+ const i=realM();let gap=gapIn==null?bankGap():gapIn,bal=have==null?S.have:have,n=0;tg=tg==null?S.target:tg;
+ if(bal>=tg&&gap<=0)return 0;
+ while(n<720){n++;bal*=1+i;let put=m;if(gap>0){const f=Math.min(gap,put);gap-=f;put-=f}bal+=put;if(bal>=tg&&gap<=0)return n}
+ return null;
+}
+function neededFor(mn,tg){
+ const hi0=1e7,r=simulate(hi0,tg);if(r===null||r>mn)return null;
+ let lo=0,hi=hi0;for(let k=0;k<60;k++){const mid=(lo+hi)/2;const x=simulate(mid,tg);if(x!==null&&x<=mn)hi=mid;else lo=mid}
+ return Math.ceil(hi/100)*100;
+}
+function debtRun(m){ // months to clear and interest paid at m a month
+ const i=S.rate/1200;let bal=S.target,n=0,paid=0;
+ if(m<=bal*i)return null;
+ while(bal>0&&n<720){n++;const it=bal*i;paid+=it;bal=bal+it-m;if(bal<0)bal=0}
+ return bal>0?null:{n,interest:paid};
+}
+function debtNeeded(mn){
+ const i=S.rate/1200;let lo=S.target*i,hi=S.target*2+1;
+ for(let k=0;k<60;k++){const mid=(lo+hi)/2;const r=debtRun(mid);if(r&&r.n<=mn)hi=mid;else lo=mid}
+ return Math.ceil(hi/100)*100;
+}
+const needNow=()=>S.goal==='debt'?debtNeeded(mths()):neededFor(mths());
+function when(mn){const d=new Date(2026,11+mn,1);return d.toLocaleString('en-GB',{month:'short',year:'numeric'})}
+function dur(mn){const y=Math.floor(mn/12),m=mn%12;return ((y?y+(y===1?' year':' years'):'')+(y&&m?' ':'')+(m?m+(m===1?' month':' months'):''))||'0 months'}
+function lasts(bal,spendM){ // months the money lasts, spending in today's money, real growth at most 3%
+ const i=Math.pow(1+Math.min(S.growth,S.inf+3)/100,1/12)/Math.pow(1+S.inf/100,1/12)-1;let n=0;
+ if(spendM<=0)return 999;while(bal>0&&n<600){n++;bal=bal*(1+i)-spendM}return n;
+}
+const $=document.getElementById('app'),live=document.getElementById('live');
+const say=t=>{live.textContent='';setTimeout(()=>live.textContent=t,30)};
+const STEPN=['About you','Your goal','Your guesses','Your plan'];
+function head(){return `<div class="top"><h1>AI Life planner</h1><ol class="dots" aria-label="Progress, step ${S.step} of 4: ${STEPN[S.step-1]}">${[1,2,3,4].map(k=>`<li class="dot ${k<=S.step?'on':''}" ${k===S.step?'aria-current="step"':''}></li>`).join('')}<li style="margin-left:6px">${S.step}/4</li></ol>
+ <div class="tools"><button class="pill" data-a="hide" aria-pressed="${S.hide}">${S.hide?'Show amounts':'Hide amounts'}</button></div></div>`}
+const radio=(act,val,label,on)=>`<button type="button" class="chip" role="radio" aria-checked="${on}" data-a="${act}${val}">${label}</button>`;
+const fld=(f,label,note)=>`<div class="fld"><label class="l" style="margin:0 0 4px" for="f-${f}">${label}</label><div class="inp"><b aria-hidden="true">₹</b><input id="f-${f}" data-f="${f}" inputmode="numeric" autocomplete="off" value="${plain(S[f])}" aria-describedby="w-${f}"></div><div class="sub" id="w-${f}" data-w="${f}">${wordsOf(S[f])}${note||''}</div></div>`;
+const num=(f,label,suffix,min,max)=>`<div class="fld"><label class="l" style="margin:0 0 4px" for="f-${f}">${label}</label><div class="inp"><input id="f-${f}" data-f="${f}" data-min="${min}" data-max="${max}" inputmode="decimal" autocomplete="off" value="${S[f]}"><b aria-hidden="true">${suffix}</b></div></div>`;
+function stepValid(){
+ if(S.step===1){
+  if(!(S.age>=18&&S.age<=80))return 'Enter an age from 18 to 80.';
+  if(!(S.income>0))return 'Add what comes in each month to continue.';
+  if(S.spend<0||!isFinite(S.spend))return 'Enter what goes out each month.';
+ }
+ if(S.step===2){
+  if(!(S.target>0))return 'Enter an amount above zero.';
+  if(S.goal==='retire'&&!(S.retire>S.age&&S.retire<=80))return 'Stop-working age must be above your age and up to 80.';
+  if(S.goal!=='retire'&&!(S.t>=1))return 'Enter a time of at least 1 month.';
+  if(S.goal!=='retire'&&mths()>600)return 'Please choose up to 50 years.';
+ }
+ return '';
+}
+function render(focusId){
+ const prev=focusId||(document.activeElement&&document.activeElement.id)||'';
+ let h=head();
+ h+=S.step===1?step1():S.step===2?step2():S.step===3?step3():result();
+ $.innerHTML=h;
+ const t=document.getElementById(prev);
+ if(t)t.focus();
+}
+function toStep(n){S.step=n;render();const h=$.querySelector('h2');if(h){h.tabIndex=-1;h.focus()}say('Step '+n+' of 4: '+STEPN[n-1]);window.scrollTo(0,0)}
+function step1(){
+ const err=stepValid();
+ return `<div class="card form"><h2>First, tell us about you</h2>
+ <p class="notice">We ask only what we need to work out your plan. Your answers are saved to your account and kept until you delete them. You can delete them at the bottom of your plan.</p>
+ <div class="fgrid">
+ ${num('age','How old are you?','years',18,80)}
+ <fieldset class="fld"><legend id="lg-dep" style="margin:0 0 4px">Does anyone depend on you for money? (children, parents or a partner)</legend><div class="row" role="radiogroup" aria-labelledby="lg-dep">${[0,1,2].map(k=>radio('dep',k,k===0?'No one':k===1?'1 person':'2 or more',(k===2?S.dep>=2:S.dep===k))).join('')}</div></fieldset>
+ <fieldset class="fld"><legend id="lg-var" style="margin:0 0 4px">Is your income the same every month?</legend><div class="row" role="radiogroup" aria-labelledby="lg-var">${radio('var','0','Yes, about the same',!S.varies)}${radio('var','1','No, it changes',S.varies)}</div></fieldset>
+ </div>
+ <details><summary>Check your numbers <span class="sumline">${money(S.income)} in, ${money(S.spend)} out</span></summary>
+ <p class="hint">We read these from your own accounts. If one looks wrong, type the right amount.</p>
+ <div class="fgrid">${fld('income','Money coming in each month')}${S.varies?fld('low','Money coming in a low month'):''}${fld('spend','Money going out each month')}${fld('emi','Loan EMIs you pay each month')}${fld('bank','Money in your bank')}${fld('invest','Your investments (total)')}${fld('debts','Money you owe (loans and cards)')}${fld('cardLimit','Credit card limit')}${fld('cardUsed','Credit card used so far')}${fld('bill','Credit card bill to pay')}</div></details>
+ <p class="err" id="err" role="alert">${err}</p>
+ <div class="btns"><button class="btn" id="next" data-a="next" ${err?'aria-disabled="true"':''}>Next</button></div></div>`;
+}
+function step2(){
+ const err=stepValid(),r=S.goal==='retire';
+ return `<div class="card form"><h2>What are you saving for?</h2><p class="hint">Pick one now. You can add another goal after you see this one.</p>
+ <fieldset><legend id="lg-goal" style="margin:0 0 4px">Goal</legend><div class="row" role="radiogroup" aria-labelledby="lg-goal">${Object.keys(GOALS).map(k=>radio('goal-','' +k,GOALS[k],S.goal===k)).join('')}</div></fieldset>
+ <div class="fgrid">
+ ${fld('target',S.goal==='debt'?'How much do you owe in total?':'How much will it cost, at today\'s prices?',S.goal==='safety'?` ${mo(cushionM())} of spending.`:'')}
+ ${S.goal==='debt'?num('rate','Interest you pay each year','%',0,60):''}
+ ${r?num('retire','At what age do you want to stop working?','',19,80)+fld('pension','Pension or other money you will get each month after you stop')+num('mult','How many years of spending to keep aside? (30 is a common guide)','times',20,40):`
+ <fieldset class="fld"><legend id="lg-t" style="margin:0 0 4px">In how long do you want it?</legend><div class="row"><div class="inp" style="max-width:130px"><input id="f-t" data-f="t" data-min="1" data-max="600" inputmode="decimal" aria-labelledby="lg-t" value="${S.t}"></div><div role="radiogroup" aria-labelledby="lg-t" class="row">${radio('u','months','Months',S.u==='months')}${radio('u','years','Years',S.u==='years')}</div></div></fieldset>`}
+ ${S.goal==='debt'?'':fld('have','How much have you already kept aside for it?')}
+ </div>
+ ${r?`<p class="sub" style="margin-top:8px">We start from ${S.mult} times a year of your spending (after any pension). It is a common guide and you can change it. You stop working in ${mths()/12} years.</p>`:''}
+ ${S.goal==='edu'?'<p class="sub" style="margin-top:8px">College costs often rise faster than prices. Raise the amount if you are unsure.</p>':''}
+ <p class="err" id="err" role="alert">${err}</p>
+ <div class="btns"><button class="btn sec" data-a="back">Back</button><button class="btn" id="next" data-a="next" ${err?'aria-disabled="true"':''}>Next</button></div></div>`;
+}
+function step3(){
+ const real=((1+effG()/100)/(1+S.inf/100)-1)*100;
+ return `<div class="card form"><h2>Two guesses about the future</h2>
+ <p class="hint">This is your own guess, not a promise. If unsure, pick a low number. We work in today's money, so we take prices rising away from growth.</p>
+ <fieldset><legend id="lg-g" style="margin:0 0 4px">How much do you think your savings grow in a year?</legend><div class="row" role="radiogroup" aria-labelledby="lg-g">${[[4,'Slow (4%)'],[6,'Medium (6%)'],[8,'Fast (8%)']].map(([v,l])=>radio('gr',v,l,S.growth===v)).join('')}</div></fieldset>
+ <div class="fgrid">${num('growth','Or type your own number','%',0,12)}${num('inf','How much do you think prices go up in a year? (5% is common)','%',0,12)}</div>
+ <p class="sub" style="margin-top:8px">After prices rise, your money grows about <b>${real.toFixed(1)}%</b> a year in real terms.${S.goal==='safety'?' Safety net money stays in the bank, so we use at most 3%.':''}</p>
+ <div class="btns"><button class="btn sec" data-a="back">Back</button><button class="btn" data-a="next">See my plan</button></div></div>`;
+}
+function checks(){
+ const left=S.income-S.spend,sr=left/S.income*100,bm=S.spend>0?S.bank/S.spend:null,cu=S.cardLimit>0?S.cardUsed/S.cardLimit*100:null,em=S.emi/S.income*100,cm=cushionM();
+ const clamp=v=>Math.max(0,Math.min(100,v));
+ return [
+ {k:'Share of income saved',v:sr.toFixed(1)+'%',g:'Usual target: at least 20%',pct:clamp(sr/40*100),tick:50,met:sr>=20,next:`Saving ${money(Math.round(S.income*.2/100)*100)} a month would reach 20%.`},
+ {k:'Emergency money',v:bm==null?'not set':bm.toFixed(1)+' months',g:`Usual target: ${mo(cm)} of spending`,pct:bm==null?0:clamp(bm/12*100),tick:cm/12*100,met:bm!=null&&bm>=cm,next:`${money(Math.max(0,cm*S.spend-S.bank))} short of ${mo(cm)}.`},
+ {k:'Card use',v:cu==null?'no card':cu.toFixed(0)+'% of limit',g:'Usual target: under 30% of the limit',pct:cu==null?0:clamp(cu),tick:30,met:cu==null||cu<30,next:S.bill>0?`Card bill of ${money(S.bill)} is due ${S.billDue}.`:'Pay the balance down when you can.'},
+ {k:'Loan payments',v:em.toFixed(0)+'% of income',g:'Usual target: under 40% of income',pct:clamp(em/60*100),tick:40/60*100,met:em<40,next:'Loan payments take a large share of income.'}];
+}
+function alternatives(){
+ if(S.goal!=='retire')return '';
+ const out=[];[55,60,65].forEach(a=>{if(a>S.age){const n=neededFor((a-S.age)*12);out.push(`<div><span>Stop working at ${a}</span><b>${n==null?'cannot be reached':money(n)+' a month'}</b></div>`)}});
+ return out.length?`<div class="alt" aria-label="Other stop-working ages">${out.join('')}</div>`:'';
+}
+function result(){
+ const debt=S.goal==='debt',soon=S.goal==='retire'&&mths()<=60;
+ const left=S.income-S.spend,guide=Math.round(S.income*.2/100)*100;
+ const need=needNow(),cm=cushionM(),gap=bankGap();
+ if(S.monthly==null)S.monthly=need?Math.max(500,need):Math.max(500,guide);
+ const m=S.monthly,rr=debt?debtRun(m):simulate(m);
+ const futTarget=S.target*Math.pow(1+S.inf/100,mths()/12);
+ const c=checks(),met=c.filter(x=>x.met).length;
+ const pct=need?need/S.income*100:null;
+ let v,vc='',lab='';
+ const endAge=S.retire+Math.floor(soon?lasts(S.have,Math.max(0,S.spend-S.pension))/12:0);
+ if(soon){v=endAge>=85?`Your investments may cover your spending past age 85, on your own growth guess.`:`Your investments may cover your spending until about age ${endAge}. A later stop-working age, lower spending or more income after you stop would make the money last longer.`;vc=endAge>=85?'ok':'act';lab=endAge>=85?'':'Check this'}
+ else if(left<=0){v='Spending is as high as income right now, so nothing is left over to save. A first step is to look at where spending can come down.';vc='act';lab='Check this'}
+ else if(need==null){v='This cannot be reached in this time at any amount we can work out. A longer time or a smaller goal would help.';vc='act';lab='Check this'}
+ else if(need<=left){v=`You can reach this with what is left over each month (${money(left)}).`;vc='ok'}
+ else if(pct<=20){v=`This is about ${pct.toFixed(0)}% of your income. That is inside the usual 20% target, but ${money(need-left)} more than you have left over now.`}
+ else if(pct<=50){v=`This is ${pct.toFixed(0)}% of your income, above the usual 20% target. A longer time or a smaller goal would make it easier.`;vc='act';lab='Check this'}
+ else{v='This is more than half of what comes in each month. A longer time or a smaller goal would make it easier.';vc='act';lab='Check this'}
+ const lowTxt=S.varies&&need?`In a low month (${money(S.low)}) this is ${(need/S.low*100).toFixed(0)}% of income.`:'';
+ let heroMain,heroSub;
+ if(soon){
+  const need0=Math.max(0,S.spend-S.pension),ln=lasts(S.have,need0);
+  heroMain=`<div class="big">About ${ln>=600?'50+ years':dur(ln)}<small> your investments may last</small></div>`;
+  heroSub=`Spending ${money(need0)} a month in today's money after your pension of ${money(S.pension)}, with ${S.growth}% growth and ${S.inf}% rising prices. Your own guess, not a promise.`;
+ }else if(debt){
+  heroMain=need?`<div class="big">${money(need)}<small> a month to clear it in ${dur(mths())}</small></div>`:`<div class="big">Not reachable<small> in this time</small></div>`;
+  const rd=need?debtRun(need):null;
+  heroSub=rd?`Interest on the way: about ${money(rd.interest)}. Many people carry debt, and a clear order helps.`:'Many people carry debt. A longer time would lower the monthly amount.';
+ }else{
+  heroMain=need?`<div class="big">${money(need)}<small> a month, in today's money</small></div>`:`<div class="big">Not reachable<small> in this time</small></div>`;
+  heroSub=need?`Reaches ${money(S.target)} (today's money) in ${dur(mths())}. In future prices that is about ${money(futTarget)}.`:'';
+ }
+ const ladder=`<ol class="ladder">
+  ${S.bill>0?`<li><span class="n">1</span><div><b>Card bill: ${money(S.bill)} due ${S.billDue}</b><div class="sub">Many people clear the card bill first, as it avoids interest.</div></div></li>`:''}
+  ${S.goal==='safety'?'':`<li><span class="n ${gap>0?'':'o'}">${S.bill>0?2:1}</span><div><b>${gap>0?`Emergency money: ${money(gap)} short of ${mo(cm)}`:`Emergency money covers ${mo(cm)}`}</b><div class="sub">${gap>0?`About ${dur(Math.ceil(gap/m))} at ${money(m)} a month.`:'Nothing to fill.'}</div><div class="bar"><i class="now" style="width:${S.spend>0?Math.min(100,S.bank/(cm*S.spend)*100):0}%"></i></div></div></li>`}
+  <li><span class="n o">${(S.bill>0?1:0)+(S.goal==='safety'?0:1)+1}</span><div><b>${GOALS[S.goal]}: ${money(S.target)}</b>
+   <div class="sub">${debt?(rr?`Clear in about ${dur(rr.n)} (${when(rr.n)}) at ${money(m)} a month, with about ${money(rr.interest)} of interest.`:'This amount does not cover the interest. Raise it.'):soon?'See the box at the top for how long it may last.':(rr!=null?`Reached in about ${dur(rr)} (${when(rr)}) at ${money(m)} a month${rr>mths()?', later than your time.':', inside your time.'}`:'Not within 60 years at this amount. Raise the amount or lower the goal.')}</div>
+   ${S.target>0?`<div class="bar"><i class="now" style="width:${Math.min(100,S.have/S.target*100)}%"></i><i class="proj" style="width:${Math.max(0,100-Math.min(100,S.have/S.target*100))}%"></i></div><div class="sub">Solid: set aside now. Striped: still to build.</div>`:''}</div></li></ol>`;
+ const smax=Math.max(100000,Math.ceil(((need||0)*1.5)/5000)*5000,Math.ceil(S.income/5000)*5000);
+ const listSum=S.list.reduce((a,x)=>a+x.need,0)+(need||0);
+ const listHtml=S.list.length?`<div class="card full"><h2>All your goals together</h2><div class="alt">${S.list.map(x=>`<div><span>${x.name}</span><b>${money(x.need)} a month</b></div>`).join('')}<div><span>${GOALS[S.goal]} (this one)</span><b>${need?money(need)+' a month':'-'}</b></div></div>
+  <div class="verdict ${listSum<=left?'ok':'act'}">${listSum<=left?`Together these need ${money(listSum)} a month, within the ${money(left)} left over each month.`:`<span class="lab">Check this</span>Together these need ${money(listSum)} a month, ${money(listSum-left)} more than you have left over. The goal with the latest date can move first.`}</div></div>`:'';
+ return `<div class="res">
+ <div class="card hero span"><h2>${GOALS[S.goal]}</h2>
+  ${heroMain}<p class="sub" style="margin:6px 0 0">${heroSub}</p>
+  <div class="kv"><div><small>Left over each month</small><b>${money(left)}</b></div><div><small>Usual target (20% of income)</small><b>${money(guide)}</b></div></div>
+  <div class="verdict ${vc}">${lab?`<span class="lab">&#9650; ${lab}</span>`:''}${v}${lowTxt?`<div class="sub" style="margin-top:6px">${lowTxt}</div>`:''}</div>
+  ${soon?'':alternatives()}
+  <div class="btns">${soon?'':`<button class="btn" data-a="save" ${need?'':'aria-disabled="true"'}>${S.saved?'Saved as my monthly target':'Save as my monthly target'}</button>`}<button class="btn sec" data-a="another">Add another goal</button></div>
+  ${S.saved?`<p class="sub" role="status">Saved. Your health checks and monthly target now show on your dashboard.</p>`:''}</div>
+ ${listHtml}
+ ${soon?'':`<div class="card ladder-card"><h2>Steps to take, in order</h2><p class="hint">One way to order it. Move the amount to see how the time changes.</p>
+  <label class="l" for="mo" style="margin-top:0">Save each month: <b id="molab">${money(m)}</b> (${(m/S.income*100).toFixed(0)}% of income)</label>
+  <input type="range" id="mo" min="500" max="${smax}" step="500" value="${Math.min(smax,Math.max(500,m))}" aria-valuetext="${money(m)} a month">
+  <div class="row"><button class="btn sec" data-a="guide">Use the usual target (${money(guide)})</button>${need?`<button class="btn sec" data-a="needed">Use what I need (${money(need)})</button>`:''}</div>
+  ${S.goal==='safety'||debt?'':`<button class="chip" style="margin-top:10px" role="switch" aria-checked="${S.bankFirst}" data-a="bf">Emergency money first</button>`}
+  ${ladder}</div>`}
+ <details class="full" style="margin-top:0"><summary>Health check <span class="sumline">${met} of 4 checks met</span></summary>
+  ${c.map(x=>`<div class="check"><div class="h"><b>${x.k}: ${x.v}</b><span class="tag ${x.met?'met':'watch'}">${x.met?'&#10003; Met':'&#9670; Room to improve'}</span></div><div class="meter" aria-hidden="true"><i class="${x.met?'':'w'}" style="width:${x.pct}%"></i><u style="left:${x.tick}%"></u></div><div class="sub">${x.g}.${x.met?'':' '+x.next}</div></div>`).join('')}
+  <p class="sub">Four rule checks on your own figures. Not a credit score.</p></details>
+ <details class="full" style="margin-top:0"><summary>How was this worked out?</summary>
+  <dl class="how"><dt>Goal in today's money</dt><dd>${money(S.target)}</dd><dt>Time</dt><dd>${dur(mths())}</dd><dt>Already set aside</dt><dd>${money(S.have)}</dd>
+  <dt>Growth you chose</dt><dd>${effG()}%</dd><dt>Prices rise</dt><dd>${S.inf}%</dd><dt>Growth after prices</dt><dd>${(((1+effG()/100)/(1+S.inf/100)-1)*100).toFixed(2)}%</dd>
+  ${S.goal==='retire'?`<dt>Years of spending funded</dt><dd>${S.mult} times</dd><dt>Spending after pension</dt><dd>${money(Math.max(0,S.spend-S.pension))} a month</dd>`:''}
+  <dt>Emergency money target</dt><dd>${mo(cm)} = ${money(cm*S.spend)}</dd><dt>Left over each month</dt><dd>${money(S.income)} - ${money(S.spend)}</dd></dl>
+  <p class="sub">We save each month at the end of the month, add growth after prices, and fill emergency money first if that switch is on. Tax is not counted. The usual targets (20% saved, ${mo(cm)}, 30% card use, 40% loan payments, ${S.mult} times) are common guides, not rules for you.</p></details>
+ <div class="card span ai"><h2>Your plan in words (optional)</h2>
+  ${S.made==='idle'?`<p class="hint">The AI words a short paragraph from the figures above. If you agree, we send it: your age band (${Math.floor(S.age/5)*5} to ${Math.floor(S.age/5)*5+4}), people who depend on you (${S.dep>=2?'2 or more':S.dep}), goal type, amount, time, growth and prices, and your computed totals. We do not send your name, account numbers, holdings or other people's names. You can skip this. The numbers stay.</p>
+   <label class="cb"><input type="checkbox" id="consent" ${S.consent?'checked':''}><span>I agree to send these figures to the AI service for this plan. I can withdraw this any time.</span></label>
+   <button class="btn" id="make" data-a="make" ${S.consent?'':'aria-disabled="true"'}>Make my plan (about 1 minute)</button>`:
+   S.made==='making'?`<p role="status"><span class="spin"></span>The AI is writing. The numbers above are final.</p>`:
+   `<p>${plan(need,left,rr)}</p><p class="sub">Sample wording. The AI only words numbers we computed and can make mistakes.</p><button class="btn sec" data-a="withdraw">Withdraw AI consent</button>`}
+  <p class="disc">These are guides from figures you entered and a growth rate you chose. They are not a forecast or financial advice, and not SEBI-registered investment advice. The AI only words numbers we computed and can make mistakes. Check before you act, and for big decisions talk to a qualified adviser.</p></div>
+ <div class="btns span"><button class="btn sec" data-a="edit">Change my answers</button><button class="btn sec" data-a="delete">Delete my answers</button><a class="sub" href="#privacy" style="align-self:center;min-height:44px;display:inline-flex;align-items:center;color:var(--green)">Privacy</a></div>
+ ${S.deleted?'<p class="sub" role="status">Your answers are deleted.</p>':''}
+ </div>`;
+}
+function plan(need,left,rr){
+ return `For ${GOALS[S.goal].toLowerCase()} of ${money(S.target)} in today's money over ${dur(mths())}, you need about ${need?money(need):'more than we can work out'} a month. You have about ${money(left)} left over each month. ${S.monthly?`Saving ${money(S.monthly)} a month is ${(S.monthly/S.income*100).toFixed(0)}% of your income, against a usual target of 20%.`:''}`;
+}
+function parse(v){return +(String(v).replace(/[^0-9.]/g,''))||0}
+function soft(){ // update hints and the Next button in place, no redraw
+ const err=stepValid(),e=document.getElementById('err'),n=document.getElementById('next');
+ if(e)e.textContent=err;if(n){if(err)n.setAttribute('aria-disabled','true');else n.removeAttribute('aria-disabled')}
+ $.querySelectorAll('[data-w]').forEach(w=>{const f=w.dataset.w;w.textContent=wordsOf(S[f])+(f==='target'&&S.goal==='safety'?' '+mo(cushionM())+' of spending.':'')});
+}
+$.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.dataset.f){
+  const f=t.dataset.f;let v=parse(t.value);
+  if(t.dataset.max)v=Math.min(+t.dataset.max,v);
+  S[f]=v;S.monthly=null;S.made='idle';
+  if(f==='spend'&&S.goal==='safety')S.target=Math.round(cushionM()*S.spend);
+  if(S.goal==='retire'&&['mult','pension','spend'].includes(f)){S.target=Math.round(S.mult*Math.max(0,S.spend-S.pension)*12);const tf=document.getElementById('f-target');if(tf)tf.value=plain(S.target)}
+  soft();
+ }else if(t.id==='mo'){S.monthly=+t.value;const l=document.getElementById('molab');if(l)l.textContent=money(S.monthly);t.setAttribute('aria-valuetext',money(S.monthly)+' a month')}
+ else if(t.id==='consent'){S.consent=t.checked;const b=document.getElementById('make');if(b){if(S.consent)b.removeAttribute('aria-disabled');else b.setAttribute('aria-disabled','true')}}
+});
+$.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='mo'){S.monthly=+t.value;render('mo')}
+ else if(t.dataset&&t.dataset.f&&['age','retire','income','spend','bank','target','have','pension','mult','growth','inf','rate','t','debts','emi','cardLimit','cardUsed','bill','low','invest'].includes(t.dataset.f)){t.value=['mult','growth','inf','rate','t','age','retire'].includes(t.dataset.f)?S[t.dataset.f]:plain(S[t.dataset.f])}
+});
+$.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ if(b.getAttribute('aria-disabled')==='true')return;
+ act(b.dataset.a,b.id);
+});
+function act(a,id){
+ if(a.startsWith('dep')){S.dep=+a.slice(3);if(S.goal==='safety')S.target=Math.round(cushionM()*S.spend);S.monthly=null;render();return}
+ if(a==='var0'||a==='var1'){S.varies=a==='var1';if(S.goal==='safety')S.target=Math.round(cushionM()*S.spend);render();return}
+ if(a.startsWith('goal-')){setGoal(a.slice(5));render('');return}
+ if(a==='umonths'||a==='uyears'){const to=a==='uyears'?'years':'months';if(to!==S.u){S.t=to==='years'?Math.max(1,Math.round(S.t/12)):Math.round(S.t*12);S.u=to}render();return}
+ if(a.startsWith('gr')){S.growth=+a.slice(2);render();return}
+ if(a==='next'){const err=stepValid();if(err){soft();return}if(S.step===3||S.step===2&&false){}S.monthly=null;S.made='idle';toStep(Math.min(4,S.step+1));return}
+ if(a==='back'){toStep(Math.max(1,S.step-1));return}
+ if(a==='edit'){S.monthly=null;toStep(1);return}
+ if(a==='guide'){S.monthly=Math.round(S.income*.2/100)*100;render();return}
+ if(a==='needed'){S.monthly=needNow();render();return}
+ if(a==='bf'){S.bankFirst=!S.bankFirst;S.monthly=null;render();return}
+ if(a==='hide'){S.hide=!S.hide;render('');return}
+ if(a==='save'){S.saved=true;render('');say('Saved as your monthly target.');return}
+ if(a==='another'){const n=needNow();if(n)S.list.push({name:GOALS[S.goal],need:n});S.saved=false;setGoal('buy');toStep(2);return}
+ if(a==='make'){if(!S.consent)return;S.made='making';render('');say('The AI is writing your plan.');setTimeout(()=>{S.made='done';render('');say('Your plan in words is ready.')},1600);return}
+ if(a==='withdraw'){S.consent=false;S.made='idle';render('');say('AI consent withdrawn.');return}
+ if(a==='delete'){const hide=S.hide;S=BASE();S.hide=hide;S.deleted=true;setGoal('safety');S.step=4;render('');say('Your answers are deleted.');return}
+ if(a==='hide'){render();return}
+}
+render();
+}
+</script>
+</body>
+</html>

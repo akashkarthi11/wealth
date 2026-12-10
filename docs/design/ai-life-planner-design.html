@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Life planner: design (health check + save and invest, asks your age and goal first)</title>
+<style>
+:root{--bg:#171717;--panel:#1f1f1f;--panel2:#272727;--line:#2f2f2f;--strong:#6b6b6b;--text:#f2f2f2;--muted:#c4c4c4;--green:#6CC48C;--primary:#4FAF73;--onp:#171717;--danger:#f08a86;--dfill:#A31C1B;--warn:#d9a441;--blue:#8fa9f7}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.harness{padding:24px;max-width:1240px;margin:0 auto}
+.harness h1{margin:0 0 4px;font-size:22px}.harness p{margin:0 0 16px;color:var(--muted)}
+.frames{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.cap{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+iframe{border:10px solid #2a2a2a;border-radius:34px;background:var(--bg);display:block}
+.states{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:28px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px}.st b{display:block;margin-bottom:4px}
+.note{background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--primary);border-radius:12px;padding:14px 16px;margin-top:24px}.note li{margin:4px 0;color:var(--muted)}.note b{color:var(--text)}
+/* ---------- the app (inside the frames) ---------- */
+.app{container-type:inline-size;max-width:1100px;margin:0 auto;padding:14px 14px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.top h1{margin:0;font-size:20px}
+.dots{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:13px}
+.dot{width:26px;height:6px;border-radius:3px;background:var(--panel2)}.dot.on{background:var(--primary)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 4px;font-size:17px}.hint{color:var(--muted);font-size:13px;margin:0 0 10px}
+label.l{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--strong);background:var(--panel2);display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--primary);color:var(--onp);border-color:var(--primary);font-weight:600}
+.chip[aria-pressed=true]::before{content:"\2713"}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:48px;height:48px;border-radius:12px;border:1px solid var(--strong);background:var(--panel2);font-size:22px}
+.stepper output{min-width:110px;text-align:center;font-size:22px;font-weight:600}
+.fixed{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;background:var(--panel2);border-radius:10px;font-size:14px}
+.fixed b{white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:#4FAF73}
+.btn{min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--primary);color:var(--onp);font-weight:700}
+.btn.sec{background:var(--panel2);color:var(--text);border:1px solid var(--strong);font-weight:500}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.sub{color:var(--muted);font-size:13px}
+.disc{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+/* result */
+.res{display:grid;gap:12px}
+.healthwrap{display:flex;gap:14px;align-items:center}
+.ring{flex:0 0 112px}
+.ringtxt b{font-size:19px;display:block}
+.checks{display:grid;gap:8px;margin-top:12px}
+.check{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:10px 12px}
+.check .h{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.tag{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.tag.met{background:var(--primary);color:var(--onp)}.tag.watch{background:var(--warn);color:#171717}
+.meter{position:relative;height:8px;background:#171717;border-radius:4px;margin:8px 0 4px}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--primary)}
+.meter i.w{background:var(--warn)}.meter u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text)}
+.big{font-size:30px;font-weight:700;line-height:1.15}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}
+.kv div{background:var(--panel2);border-radius:10px;padding:10px}.kv small{display:block;color:var(--muted);font-size:12.5px}.kv b{font-size:17px}
+.verdict{border-left:4px solid var(--warn);background:var(--panel2);border-radius:10px;padding:10px 12px;margin-top:10px}
+.verdict.ok{border-left-color:var(--primary)}.verdict.act{border-left-color:var(--dfill)}
+.ladder{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:12px}
+.ladder li{display:grid;grid-template-columns:34px 1fr;gap:10px}
+.n{width:34px;height:34px;border-radius:50%;background:var(--primary);color:var(--onp);display:grid;place-items:center;font-weight:700}.n.o{background:transparent;border:2px solid var(--strong);color:var(--text)}
+.bar{height:10px;background:#171717;border-radius:5px;overflow:hidden;margin:6px 0 2px;display:flex}.bar i{display:block;height:100%}.bar .now{background:var(--primary)}.bar .proj{background:repeating-linear-gradient(45deg,#4FAF73 0 4px,#2e6b45 4px 8px)}
+.ai{border-left:4px solid var(--blue)}
+.step{padding:8px 0;border-bottom:1px solid var(--line)}.step:last-child{border:0}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--strong);border-top-color:var(--green);border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+@container (min-width:700px){
+ .res{grid-template-columns:1fr 1fr;align-items:start}.res .span{grid-column:1/-1}
+}
+@media (max-height:500px) and (orientation:landscape){.big{font-size:24px}.card{padding:10px}}
+</style>
+</head>
+<body>
+<script>
+const EMBED=new URLSearchParams(location.search).has('embed');
+if(!EMBED){
+document.body.innerHTML=`
+<div class="harness">
+<h1>AI Life planner: health check + save and invest, starting with your age and goal</h1>
+<p>Option 05 (health ring) and option 07 (save and invest ladder) combined. It first asks your age, your goal, how long you have and what you assume; then it works out how much to save a month and shows the plan. All three frames below are live: try them.</p>
+<div class="frames">
+<div><p class="cap">Phone portrait 390 x 844</p><iframe src="?embed=1" width="410" height="864" title="phone"></iframe></div>
+<div><p class="cap">Phone landscape 844 x 390</p><iframe src="?embed=1" width="864" height="410" title="landscape"></iframe></div>
+</div>
+<p class="cap" style="margin-top:28px">Desktop 1100 wide</p><iframe src="?embed=1" width="1120" height="760" title="desktop"></iframe>
+<p class="cap" style="margin-top:28px">States</p>
+<div class="states">
+<div class="st"><b>Loading</b><span class="spin"></span>Reading your money so the form can start with your real figures.</div>
+<div class="st"><b>Empty (no transactions yet)</b>No transactions yet. You can still plan: type your income and what you have saved, or add statements first.</div>
+<div class="st" style="border-left:4px solid var(--dfill)"><b>Error</b>The planner could not load your figures. <u>Try again</u></div>
+<div class="st"><b>Plan making</b><span class="spin"></span>The AI is writing your plan. This takes up to a minute. The numbers on screen are already final.</div>
+<div class="st"><b>Plan failed</b>The AI could not write the plan this time. Your numbers above still stand. <u>Make my plan again</u></div>
+<div class="st"><b>Agent not set up</b>The AI agent is off, so no written plan. The planner maths and health check need no AI.</div>
+<div class="st"><b>Age or goal missing</b>Enter your age (18 to 80) and a goal amount above zero to see the plan. Nothing is saved until the last step.</div>
+</div>
+<div class="note"><b>What to build (for the developer)</b><ul>
+<li><b>Intake (4 steps):</b> About you (age, retire age, people who depend on you), Goal (type, amount, years, already set aside), Assumption (yearly growth, default 6%, user-set), Plan. Income, spending, bank, investments, card bill and debts are prefilled from the existing AI Life figures and are editable.</li>
+<li><b>Maths (BSS, by rule, no AI):</b> months of safety net by dependants (0: 3, 1: 4, 2+: 6); bank-first then goal; monthly needed by bisection on a month-by-month simulation; age benchmark by interpolation of common multiples of yearly income; health checks reuse savings rate, bank months, card use, debts vs a year of income.</li>
+<li><b>Storage:</b> one new row per user for the answers (age, goal, amount, years, growth); needs a table and an owner decision. The plan wording stays the existing AI step: the AI gets the computed figures only and may not add a figure.</li>
+<li><b>Guides, not advice:</b> every guide is labelled a common guide. The growth figure is the user's own assumption, never a forecast. No product, share or fund is ever named.</li>
+<li><b>Open choices:</b> health words (4 met = On track, 2 to 3 = Needs attention, 0 to 1 = Needs work), the age multiples, and the default growth are proposals for the owner to confirm.</li>
+</ul></div>
+</div>`;
+}else{ document.body.innerHTML='<div class="app" id="app"></div>'; run(); }
+
+function run(){
+const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const S={ // sample figures from the owner's last 30/90 days
+ income:135677, spend:110844, keepNow:11261, bank:100000, invest:200000, debts:30000, cardLimit:250000, cardUsed:30000, bill:12000, billDue:'18 Dec',
+ step:1, age:32, retire:60, dep:0, goal:'safety', target:0, years:1, have:0, growth:6, monthly:0, made:'idle'
+};
+const GOALS={
+ safety:{name:'Safety net',years:1},
+ home:{name:'Home',years:8,target:2500000,have:200000},
+ edu:{name:"Child's education",years:12,target:1500000,have:0},
+ retire:{name:'Retirement',years:null},
+ debt:{name:'Be debt-free',years:1,target:30000,have:0},
+ custom:{name:'Something else',years:5,target:1000000,have:0}
+};
+const months=()=>S.dep===0?3:S.dep===1?4:6;
+function setGoal(g){
+ S.goal=g;const d=GOALS[g];
+ if(g==='safety'){S.target=Math.round(months()*S.spend);S.years=1;S.have=S.bank}
+ else if(g==='retire'){S.years=Math.max(1,S.retire-S.age);S.target=Math.round(25*S.spend*12);S.have=S.invest}
+ else{S.target=d.target;S.years=d.years;S.have=d.have}
+}
+setGoal('safety');
+{const q=new URLSearchParams(location.search);if(q.get('goal'))setGoal(q.get('goal'));if(q.get('step'))S.step=+q.get('step')}
+const bankGap=()=>S.goal==='safety'?0:Math.max(0,months()*S.spend-S.bank);
+// months until goal is reached when saving m a month: bank first, then the goal
+function simulate(m){
+ const i=S.growth/1200;let gap=bankGap(),bal=S.have,n=0;
+ while(n<720){ n++; bal*=1+i; let put=m; if(gap>0){const f=Math.min(gap,put);gap-=f;put-=f} bal+=put; if(bal>=S.target&&gap<=0)return n }
+ return null;
+}
+function needed(yearsN){ // smallest monthly amount that reaches the goal within yearsN years
+ let lo=0,hi=1e8;for(let k=0;k<60;k++){const mid=(lo+hi)/2;const r=simulate(mid);if(r!==null&&r<=yearsN*12)hi=mid;else lo=mid}
+ return Math.ceil(hi/100)*100;
+}
+function when(mn){const d=new Date(2026,11+mn,1);return d.toLocaleString('en-GB',{month:'short',year:'numeric'})}
+function dur(mn){const y=Math.floor(mn/12),m=mn%12;return (y?y+(y===1?' year':' years'):'')+(y&&m?' ':'')+(m?m+(m===1?' month':' months'):'')||'0 months'}
+const GUIDE=[[25,0.3],[30,1],[35,2],[40,3],[45,4],[50,6],[55,7],[60,8],[67,10]];
+function guideMult(a){if(a<=GUIDE[0][0])return GUIDE[0][1];for(let k=1;k<GUIDE.length;k++){if(a<=GUIDE[k][0]){const[a0,v0]=GUIDE[k-1],[a1,v1]=GUIDE[k];return v0+(v1-v0)*(a-a0)/(a1-a0)}}return GUIDE[GUIDE.length-1][1]}
+
+const $=document.getElementById('app');
+function el(h){const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild}
+function dots(){return `<div class="dots" aria-label="Step ${S.step} of 4">${[1,2,3,4].map(k=>`<span class="dot ${k<=S.step?'on':''}"></span>`).join('')}<span>${S.step}/4</span></div>`}
+function head(){return `<div class="top"><h1>AI Life planner</h1>${dots()}</div>`}
+function render(){
+ let h=head();
+ if(S.step===1)h+=step1();else if(S.step===2)h+=step2();else if(S.step===3)h+=step3();else h+=result();
+ $.innerHTML=h;wire();
+}
+function step1(){
+ const ok=S.age>=18&&S.age<=80;
+ return `<div class="card"><h2>First, a little about you</h2><p class="hint">What you should save depends on your age and how long you have. Nothing is saved until the last step.</p>
+ <label class="l">Your age</label><div class="stepper"><button data-a="age-" aria-label="Younger">&minus;</button><output>${S.age}</output><button data-a="age+" aria-label="Older">+</button></div>
+ ${ok?'':'<p class="sub" style="color:var(--danger)">Enter an age from 18 to 80.</p>'}
+ <label class="l">Age you want to stop working (optional)</label><div class="stepper"><button data-a="ret-" aria-label="Earlier">&minus;</button><output>${S.retire}</output><button data-a="ret+" aria-label="Later">+</button></div>
+ <label class="l">People who depend on you</label><div class="row">${[0,1,2].map(k=>`<button class="chip" aria-pressed="${S.dep===k}" data-a="dep${k}">${k===2?'2 or more':k}</button>`).join('')}</div>
+ <p class="sub">More people means a bigger safety net: ${months()} months of spending.</p>
+ <label class="l">From your transactions (change if wrong)</label>
+ <div class="fixed"><span>Comes in a month</span><b>${money(S.income)}</b></div>
+ <div class="fixed" style="margin-top:6px"><span>Goes out a month</span><b>${money(S.spend)}</b></div>
+ <div class="fixed" style="margin-top:6px"><span>Bank / investments / debts</span><b>${money(S.bank)} / ${money(S.invest)} / ${money(S.debts)}</b></div>
+ <div class="btns"><button class="btn" data-a="next" ${ok?'':'disabled'}>Next: your goal</button></div></div>`;
+}
+function step2(){
+ const g=GOALS[S.goal];
+ return `<div class="card"><h2>What are you saving for?</h2><p class="hint">Pick one. You can plan another goal after this.</p>
+ <div class="row">${Object.keys(GOALS).map(k=>`<button class="chip" aria-pressed="${S.goal===k}" data-a="goal-${k}">${GOALS[k].name}</button>`).join('')}</div>
+ <label class="l">How much do you want (today's rupees)</label>
+ <div class="stepper"><button data-a="t-" aria-label="Less">&minus;</button><output style="min-width:150px">${money(S.target)}</output><button data-a="t+" aria-label="More">+</button></div>
+ ${S.goal==='safety'?`<p class="sub">${months()} months of your spending (${money(S.spend)} a month). A common guide.</p>`:''}
+ ${S.goal==='retire'?`<p class="sub">Starts from 25 times a year of your spending, a common guide. Change it to what you want.</p>`:''}
+ <label class="l">In how many years</label>
+ <div class="stepper"><button data-a="y-" aria-label="Fewer">&minus;</button><output>${S.years} ${S.years===1?'year':'years'}</output><button data-a="y+" aria-label="More">+</button></div>
+ <label class="l">Already set aside for it</label><div class="fixed"><span>${S.goal==='safety'?'In the bank now':'Counted from your accounts'}</span><b>${money(S.have)}</b></div>
+ <div class="btns"><button class="btn sec" data-a="back">Back</button><button class="btn" data-a="next" ${S.target>0?'':'disabled'}>Next: assumption</button></div></div>`;
+}
+function step3(){
+ return `<div class="card"><h2>What growth do you assume?</h2><p class="hint">This is your own assumption, not a forecast and not a promise. 0% means you only add what you save. If you want today's money, use a figure after inflation.</p>
+ <label class="l">Yearly growth on what you set aside: <b>${S.growth}%</b></label>
+ <input type="range" min="0" max="12" step="0.5" value="${S.growth}" id="gr" aria-label="Yearly growth percent">
+ <div class="row sub" style="justify-content:space-between"><span>0% (savings only)</span><span>12%</span></div>
+ <div class="btns"><button class="btn sec" data-a="back">Back</button><button class="btn" data-a="next">Make my plan</button></div></div>`;
+}
+function checks(){
+ const sr=S.keepNow/S.income*100,bm=S.bank/S.spend,cu=S.cardUsed/S.cardLimit*100,dr=S.debts/(S.income*12)*100;
+ return [
+  {k:'Savings rate',v:sr.toFixed(1)+'%',g:'Guide: keep at least 20%',pct:Math.min(100,sr/40*100),tick:50,met:sr>=20,next:`Keep ${money(S.income*0.2)} a month.`},
+  {k:'Bank cover',v:bm.toFixed(1)+' months',g:`Guide: ${months()} to 6 months`,pct:Math.min(100,bm/8*100),tick:months()/8*100,met:bm>=months(),next:`Fill ${money(Math.max(0,months()*S.spend-S.bank))} first.`},
+  {k:'Card use',v:cu.toFixed(0)+'%',g:'Guide: under 30%',pct:Math.min(100,cu),tick:30,met:cu<30,next:`Pay the ${money(S.bill)} bill by ${S.billDue}.`},
+  {k:'Debts',v:dr.toFixed(0)+'% of a year of income',g:'Guide: under 10%',pct:Math.min(100,dr*3),tick:30,met:dr<10,next:'Nothing urgent.'}];
+}
+function ring(c){
+ const R=44,C=2*Math.PI*R,seg=C/4-6;let s='';
+ c.forEach((x,k)=>{s+=`<circle cx="56" cy="56" r="${R}" fill="none" stroke="${x.met?'#4FAF73':'#3a3a3a'}" stroke-width="12" stroke-linecap="butt" stroke-dasharray="${seg} ${C-seg}" transform="rotate(${-90+k*90+2} 56 56)" ${x.met?'':'opacity=".9"'}/>`});
+ const met=c.filter(x=>x.met).length;
+ return `<svg class="ring" viewBox="0 0 112 112" role="img" aria-label="${met} of 4 checks met">${s}<text x="56" y="62" text-anchor="middle" font-size="22" font-weight="700" fill="#f2f2f2">${met}/4</text></svg>`;
+}
+function result(){
+ const c=checks(),met=c.filter(x=>x.met).length;
+ const word=met===4?'On track':met>=2?'Needs attention':'Needs work';
+ const mark=met===4?'✓':met>=2?'◆':'▲';
+ const need=needed(S.years),guide=Math.round(S.income*0.2/100)*100;
+ if(!S.monthly)S.monthly=Math.min(Math.max(need,5000),Math.round(S.income*0.6/500)*500)||guide;
+ const r=simulate(S.monthly),gap=bankGap();
+ const gapMonths=gap>0?Math.ceil(gap/S.monthly):0;
+ const afford=S.keepNow;
+ const mult=(S.bank+S.invest)/(S.income*12),gm=guideMult(S.age);
+ let verdict,vc='';
+ if(need<=afford){verdict=`You can reach this on what you keep now (${money(afford)} a month).`;vc='ok'}
+ else if(need<=S.income*0.2){verdict=`You need ${money(need)} a month. That is about ${(need/S.income*100).toFixed(0)}% of what comes in: inside the 20% guide, but ${money(need-afford)} more than you keep now.`;vc=''}
+ else if(need<=S.income*0.5){verdict=`You need ${money(need)} a month, ${(need/S.income*100).toFixed(0)}% of what comes in. That is above the 20% guide: a longer time, a smaller goal or a higher assumption would each lower it.`;vc='act'}
+ else{verdict=`You need ${money(need)} a month, ${(need/S.income*100).toFixed(0)}% of what comes in. That is not realistic on this income: lengthen the time or lower the goal.`;vc='act'}
+ return `<div class="res">
+ <div class="card"><h2>Your health check</h2><p class="hint">Four rule checks on your own figures. Not a credit score.</p>
+  <div class="healthwrap">${ring(c)}<div class="ringtxt"><b>${mark} ${word}</b><span class="sub">${met} of 4 checks met</span></div></div>
+  <div class="checks">${c.map(x=>`<div class="check"><div class="h"><b>${x.k}: ${x.v}</b><span class="tag ${x.met?'met':'watch'}">${x.met?'✓ Met':'◆ Watch'}</span></div>
+   <div class="meter"><i class="${x.met?'':'w'}" style="width:${x.pct}%"></i><u style="left:${x.tick}%"></u></div>
+   <div class="sub">${x.g}. ${x.met?'':'Next: '+x.next}</div></div>`).join('')}</div></div>
+
+ <div class="card"><h2>${GOALS[S.goal].name}: ${money(S.target)} in ${S.years} ${S.years===1?'year':'years'}</h2>
+  <p class="hint">At age ${S.age}, assuming ${S.growth}% a year. Needs: <b>${money(need)} a month</b></p>
+  <div class="big">${money(need)}<small style="font-size:14px;font-weight:400;color:var(--muted)"> a month</small></div>
+  <div class="kv"><div><small>You keep now</small><b>${money(afford)}</b></div><div><small>Common guide (20%)</small><b>${money(guide)}</b></div><div><small>Gap to what you need</small><b>${money(Math.max(0,need-afford))}</b></div></div>
+  <div class="verdict ${vc}">${verdict}</div>
+  <p class="sub" style="margin-top:10px">Age check: your savings and investments are ${mult.toFixed(1)}x a year of income. A common guide at ${S.age} is about ${gm.toFixed(1)}x. Guides vary by person.</p></div>
+
+ <div class="card span"><h2>Your ladder</h2><p class="hint">Move the amount to see how the time changes.</p>
+  <label class="l" style="margin-top:0">Save each month: <b>${money(S.monthly)}</b> (${(S.monthly/S.income*100).toFixed(0)}% of what comes in)</label>
+  <input type="range" id="mo" min="5000" max="100000" step="500" value="${Math.min(100000,S.monthly)}" aria-label="Save each month">
+  <div class="row" style="justify-content:space-between"><button class="btn sec" data-a="guide">Use the 20% guide (${money(guide)})</button><button class="btn sec" data-a="needed">Use what I need (${money(need)})</button></div>
+  <ol class="ladder">
+   <li><span class="n">1</span><div><b>Pay the card bill: ${money(S.bill)} by ${S.billDue}</b><div class="sub">A bill paid in full carries no card interest. Do this before saving.</div></div></li>
+   ${S.goal==='safety'?'':`<li><span class="n ${gap>0?'':'o'}">2</span><div><b>${gap>0?`Bank to ${months()} months: ${money(gap)} short`:`Bank already covers ${months()} months`}</b>
+     <div class="sub">${gap>0?`About ${dur(gapMonths)} at ${money(S.monthly)}. Now ${money(S.bank)} = ${(S.bank/S.spend).toFixed(1)} months.`:'Nothing to fill.'}</div>
+     <div class="bar"><i class="now" style="width:${Math.min(100,S.bank/(months()*S.spend)*100)}%"></i></div></div></li>`}
+   <li><span class="n o">${S.goal==='safety'?2:3}</span><div><b>${GOALS[S.goal].name}: ${money(S.target)}</b>
+     <div class="sub">${r?`Reached in about ${dur(r)} (${when(r)}) at ${money(S.monthly)} a month${r>S.years*12?`, later than your ${S.years} ${S.years===1?'year':'years'}.`:', inside your time.'}`:'Not within 60 years at this amount. Raise the amount or lower the goal.'}</div>
+     <div class="bar"><i class="now" style="width:${Math.min(100,S.have/S.target*100)}%"></i><i class="proj" style="width:${Math.max(0,Math.min(100-S.have/S.target*100,(S.target-S.have)/S.target*100))}%;opacity:.55"></i></div>
+     <div class="sub">Solid: set aside now. Striped: still to build.</div></div></li>
+  </ol></div>
+
+ <div class="card span ai"><h2>Your plan in words</h2>
+  ${S.made==='idle'?`<p class="hint">The AI words a plan from the figures above. It sees only these totals and may not add a figure.</p><button class="btn" data-a="make">Make my plan</button>`:
+    S.made==='making'?`<p><span class="spin"></span>The AI is writing your plan. This takes up to a minute. The numbers above are final.</p>`:
+    `<p>${plan(need,afford,guide,gap,gapMonths)}</p>
+     <div class="step"><b>1. Pay the ${money(S.bill)} card bill by ${S.billDue}.</b><div class="sub">Why: it avoids card interest.</div></div>
+     ${gap>0?`<div class="step"><b>2. Put ${money(Math.min(S.monthly,gap))} a month into the bank until it covers ${months()} months.</b><div class="sub">Why: it is ${money(gap)} short today.</div></div>`:''}
+     <div class="step"><b>${gap>0?3:2}. Then send ${money(S.monthly)} a month to ${GOALS[S.goal].name.toLowerCase()}.</b><div class="sub">Why: that reaches ${money(S.target)} in about ${r?dur(r):'a long time'}.</div></div>
+     <div class="sub">Sample wording. The model names no product, share or fund.</div>`}
+  <p class="disc">Guidance from your own figures and the age, goal and growth you entered. It is not advice from a licensed adviser, not a forecast, and it never says to buy or sell a particular investment.</p></div>
+ <div class="btns span"><button class="btn sec" data-a="edit">Change my answers</button></div>
+ </div>`;
+}
+function plan(need,afford,guide,gap,gm){
+ return `At ${S.age}, ${GOALS[S.goal].name.toLowerCase()} of ${money(S.target)} in ${S.years} ${S.years===1?'year':'years'} needs about ${money(need)} a month, and you keep about ${money(afford)} now. `+
+  (gap>0?`Your bank is ${money(gap)} short of ${months()} months, so it comes first. `:'')+`Saving ${money(S.monthly)} a month sits at ${(S.monthly/S.income*100).toFixed(0)}% of what comes in against a common 20% guide.`;
+}
+function wire(){
+ $.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>act(b.dataset.a)));
+ const gr=$.querySelector('#gr');if(gr)gr.addEventListener('input',e=>{S.growth=+e.target.value;gr.previousElementSibling.innerHTML='Yearly growth on what you set aside: <b>'+S.growth+'%</b>'});
+ const mo=$.querySelector('#mo');if(mo)mo.addEventListener('change',e=>{S.monthly=+e.target.value;S.made=S.made==='done'?'done':S.made;render()});
+}
+function act(a){
+ if(a==='age-')S.age=Math.max(16,S.age-1);else if(a==='age+')S.age=Math.min(90,S.age+1);
+ else if(a==='ret-')S.retire=Math.max(S.age+1,S.retire-1);else if(a==='ret+')S.retire=Math.min(80,S.retire+1);
+ else if(a.startsWith('dep')){S.dep=+a.slice(3);if(S.goal==='safety')setGoal('safety')}
+ else if(a.startsWith('goal-'))setGoal(a.slice(5));
+ else if(a==='t-')S.target=Math.max(10000,S.target-(S.target>=1000000?100000:S.target>=100000?10000:5000));
+ else if(a==='t+')S.target+=(S.target>=1000000?100000:S.target>=100000?10000:5000);
+ else if(a==='y-')S.years=Math.max(1,S.years-1);else if(a==='y+')S.years=Math.min(50,S.years+1);
+ else if(a==='next'){S.step++;if(S.step===2&&S.goal==='retire')S.years=Math.max(1,S.retire-S.age);if(S.step===4){S.monthly=0;S.made='idle'}}
+ else if(a==='back')S.step--;
+ else if(a==='edit'){S.step=1;S.monthly=0}
+ else if(a==='guide')S.monthly=Math.round(S.income*0.2/100)*100;
+ else if(a==='needed')S.monthly=needed(S.years);
+ else if(a==='make'){S.made='making';render();setTimeout(()=>{S.made='done';render()},1600);return}
+ render();
+}
+render();
+}
+</script>
+</body>
+</html>
